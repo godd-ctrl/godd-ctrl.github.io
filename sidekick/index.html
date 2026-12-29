@@ -254,6 +254,26 @@ section.crew {padding:0 var(--side) var(--section);display:grid;grid-template-co
 .phone li span {margin-left:auto;color:#6e6e73;font-weight:400}
 
 /* ---- asking first ---- */
+/* The tutorial: the mark, large, one bar for each level. */
+section.levels {padding:0 var(--side) var(--section);text-align:center}
+.levels .lead {margin:var(--s5) auto 0;max-width:30em}
+.levels ol {list-style:none;margin:var(--s7) auto 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s5);max-width:1040px}
+.levels li {display:flex;flex-direction:column;align-items:center;--c:var(--b1);--h:92px}
+.levels li:nth-child(2),.levels li:nth-child(4) {--c:var(--b2);--h:172px}
+.levels li:nth-child(3) {--c:var(--b3);--h:252px}
+.levels li i {position:relative;width:34px;height:var(--h);margin:calc((252px - var(--h))/2) 0;border-radius:var(--round);background:var(--line);overflow:hidden}
+.levels li i::after {content:"";position:absolute;inset:0;border-radius:inherit;background:var(--c);transform:translateY(101%);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.levels .lit li i::after {transform:none}
+.levels li:nth-child(2) i::after {transition-delay:.35s}
+.levels li:nth-child(3) i::after {transition-delay:.7s}
+.levels li:nth-child(4) i::after {transition-delay:1.05s}
+.levels li:nth-child(5) i::after {transition-delay:1.4s}
+.levels li div {margin-top:var(--s5)}
+.levels li b,.levels li span {display:block;text-wrap:balance}
+.levels li b {font-size:19px;letter-spacing:-.018em}
+.levels li span {margin-top:6px;font-size:16px;line-height:1.4;color:var(--mut)}
+.calm .levels li i::after {transition:none}
+
 .safe,.close {background:#000;color:#f5f5f7;text-align:center}
 section.safe {padding:var(--section) var(--side);overflow:hidden}
 .safe h2 {max-width:13.5em;margin:auto}
@@ -393,6 +413,13 @@ footer a:hover {text-decoration:underline}
  .still {font-size:15px;bottom:var(--s4);left:50%}
  .d .still {font-size:13.5px;gap:var(--s2);padding-right:var(--s4)}
  .tile {grid-column:1/-1!important}
+ .levels ol {grid-template-columns:1fr;gap:var(--s5);text-align:left;width:max-content;max-width:100%}
+ .levels li {flex-direction:row;gap:var(--s5);--h:28px}
+ .levels li:nth-child(2),.levels li:nth-child(4) {--h:46px}
+ .levels li:nth-child(3) {--h:64px}
+ .levels li i {width:12px;margin:calc((64px - var(--h))/2) 0;flex:none}
+ .levels li div {margin:0}
+ .levels li span {margin-top:2px}
  .size {min-height:260px}
  section.faq {display:block}
  .faq h2 {position:static;margin-bottom:var(--s6)}
@@ -498,6 +525,18 @@ footer a:hover {text-decoration:underline}
     </div>
   </section>
 
+  <section class="levels" id="levels">
+    <h2>Learn it like a game.</h2>
+    <p class="lead">Five levels, one for each bar. Say it, watch it happen, and the bar lights up.</p>
+    <ol id="lit">
+      <li><i aria-hidden="true"></i><div><b>First words</b><span>“Open Notepad.”</span></div></li>
+      <li><i aria-hidden="true"></i><div><b>Make it yours</b><span>“I’ll call you Buddy.”</span></div></li>
+      <li><i aria-hidden="true"></i><div><b>Your whole PC</b><span>“YouTube left, Notepad right.”</span></div></li>
+      <li><i aria-hidden="true"></i><div><b>Errands</b><span>“Find me a train to London.”</span></div></li>
+      <li><i aria-hidden="true"></i><div><b>Your team</b><span>It helps you connect Claude, ChatGPT, Gemini and free ones.</span></div></li>
+    </ol>
+  </section>
+
   <section class="safe" id="safe" data-dark>
     <h2>It won’t spend a penny without your yes.</h2>
     <p class="lead">Before it pays, sends a message or deletes anything for good, Sidekick stops and shows you exactly what’s about to happen. Your yes counts once, for that one thing.</p>
@@ -511,7 +550,7 @@ footer a:hover {text-decoration:underline}
     <h2>You won’t notice it’s running.</h2>
     <div class="grid">
       <article class="tile deaf" id="deaf"><h3>Deaf until you hold the key.</h3><p>Let go and it stops listening. That’s it.</p><div class="ears" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></article>
-      <article class="tile size"><h3>Smaller than a photo.</h3><p>And about 25 MB of memory while it waits. One browser tab takes more.</p><div class="file" aria-hidden="true"><span class="logo"><i></i><i></i><i></i><i></i><i></i></span><b>Sidekick.exe</b><span>3.7 MB</span></div></article>
+      <article class="tile size"><h3>Smaller than a photo.</h3><p>And about 25 MB of memory while it waits. One browser tab takes more.</p><div class="file" aria-hidden="true"><span class="logo"><i></i><i></i><i></i><i></i><i></i></span><b>Sidekick.exe</b><span>3.8 MB</span></div></article>
       <article class="tile way"><h3>Your voice never passes through us.</h3><p>What you say and what’s on your screen go straight from your PC to Google, which works out what you want. Nothing comes to us.</p>
         <div class="route" aria-hidden="true"><b>Your PC</b><span><i></i></span><b>Google</b><b class="us">Us</b></div></article>
       <article class="tile learn"><h3>It learns how you do things.</h3><p>Show it once and it remembers. The list stays on your PC, and you can delete anything on it.</p>
@@ -540,7 +579,7 @@ footer a:hover {text-decoration:underline}
       <details><summary>Do I really not need a mouse or keyboard?</summary><p>You need one key, Right Ctrl, to hold while you talk. You can pick another one in the settings. Everything else you can say. Keep the mouse for games and for fine work, like retouching a photo.</p></details>
       <details><summary>What do I need?</summary><p>Windows 10 or 11 (64-bit), a microphone and an internet connection.</p></details>
       <details><summary>How much can I use it?</summary><p>As much as someone who’s at their PC all day needs: about 30 requests a day, every day, which is 1,000 a month. “Find a train to Leeds tomorrow morning” is one request, however many clicks it takes. Quick things like “next tab” or “stop” don’t count at all. If you ever get close, Sidekick tells you, and it never charges you more.</p></details>
-      <details><summary>Which other AIs can it use?</summary><p>Claude Code, Codex and T3 Code, if they’re on your PC and signed in. They work on the plan you already have with them. Without them Sidekick does everything else on this page; it just can’t build things for you.</p></details>
+      <details><summary>Which other AIs can it use?</summary><p>Claude Code, Codex and T3 Code, and inside T3 Code also Gemini and a free DeepSeek. They work on the plans you already have with them. If you have none, the tutorial shows you which ones are free and how to connect them. Without any, Sidekick does everything else on this page; it just can’t build things for you.</p></details>
       <details><summary>Is it always listening?</summary><p>No. There’s no wake word. It hears you only while you hold the key.</p></details>
       <details><summary>Can it do everything?</summary><p>Most things you can see on your screen. It can’t work in windows that run as administrator, because Windows keeps those apart. And it can get things wrong, which is why it asks before anything that matters.</p></details>
       <details><summary>Can I cancel?</summary><p>Any time, in the app under Account or with the link in your receipt.</p></details>
@@ -1199,6 +1238,10 @@ $$("#learned button").forEach(b => { b.onclick = async () => {
 
 const come = new IntersectionObserver(l => l.forEach(e => { if (!e.isIntersecting) return; come.unobserve(deaf); setTimeout(() => hear(true), 500); setTimeout(() => { if (!deaf.matches(":hover")) hear(false); }, 2300); }), {threshold: .25});
 come.observe(deaf);
+
+/* The levels light up one after the other, once. */
+const climb = new IntersectionObserver(([e]) => { if (e.isIntersecting) { climb.disconnect(); $("#lit").classList.add("lit"); } }, {threshold: .5});
+climb.observe($("#lit"));
 
 /* They ask for an app, watch a film, and two hours later it is there. It plays while it is seen, and again when they come back. */
 const tv = $("#tv"), STORY = [["“Build me an app for my reminders.”", "20:14", 3200], ["On it. Enjoy the film.", "20:15", 3600], ["The list works. Now the reminders.", "21:02", 3600], ["Your reminders app is ready. Want to see it?", "22:31", 0]];
