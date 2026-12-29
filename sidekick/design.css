@@ -1,0 +1,22 @@
+/* What every page shares: the numbers of DESIGN.md, and nothing else has its own. */
+@font-face {font-family:"Inter";src:url(inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root {
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;--s9:96px;
+ --section:clamp(96px,11vw,168px);--after:clamp(32px,4.4vw,64px);--side:max(clamp(24px,4.4vw,64px),calc(50vw - 600px));
+ --r1:6px;--r2:12px;--r3:16px;--r4:28px;--round:99px;
+ --brand:#1d1d1f;--hover:#3a3a3d;--on:#fff;--b1:#6f9fff;--b2:#8b8dff;--b3:#a97bff;
+ --bg:#fff;--soft:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mut:#6e6e73;--line:#d2d2d7;
+ --float:0 40px 80px -24px #15162a47,0 8px 24px -6px #15162a1f,0 0 0 .5px #15162a24;
+ --lift:0 40px 80px -32px #1d1d1f59,0 12px 28px -12px #1d1d1f33,0 0 0 .5px #1d1d1f2b;
+ --pop:cubic-bezier(.2,1.35,.35,1);--out:cubic-bezier(.22,.8,.2,1);color-scheme:light}
+.night {--bg:#000;--soft:#0c0c0e;--card:#1c1c1f;--ink:#f5f5f7;--mut:#a1a1a6;--line:#38383d;--float:0 40px 80px -24px #000,0 0 0 .5px #ffffff2e;color-scheme:dark}
+/* The five bars are the only colour. The main button is black, and white where it is dark. */
+.night,.dark,.safe,.close {--brand:#f5f5f7;--hover:#fff;--on:#1d1d1f}
+* {box-sizing:border-box}
+::selection {background:#6f9fff4d}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {header:before {background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+:focus-visible {outline:3px solid var(--mut);outline-offset:4px;border-radius:var(--r2)}
+.skip {position:fixed;z-index:50;top:-80px;left:var(--s4);background:var(--ink);color:var(--bg);padding:var(--s3) var(--s4);border-radius:var(--round)}
+.skip:focus {top:var(--s2)}
+/* The place that reacts is never smaller than a finger, whatever it looks like. */
+@media(pointer:coarse) {.tap {position:relative} .tap:after {content:"";position:absolute;inset:50% 0;height:44px;transform:translateY(-50%)}}
