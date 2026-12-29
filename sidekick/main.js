@@ -92,9 +92,9 @@ function stage(q) {
   from(acts[0], .74, .98, 1.56, 1.76); from(acts[1], 1.86, 2.04, 2.36, 2.52); from(acts[2], 2.54, 2.66, 2.84, 3.0);
   const phrase = pc.label("start"), n = Math.round(f(2.06, 2.46) * phrase.length);                    // it is said while they scroll through "Say it."
   see(said, leaping ? 0 : f(1.96, 2.1) * (1 - f(2.86, 3.02))); $("#saidwords").textContent = `“${phrase.slice(0, n)}”`; said.className = "pill said " + (q < 2.56 ? "is-hear" : "is-think");
-  const o = f(2.74, 3.16); see(screen, o); screen.style.transform = `translateY(${((1 - o) * -34).toFixed(1)}px) scale(${(.955 + .045 * o).toFixed(4)})`;
-  see(tryit, f(3.1, 3.3));
-  if (q > 3.04 && !begun) { begun = true; pc.play("start"); }
+  const o = f(2.88, 3.2); see(screen, o); screen.style.transform = `translateY(${((1 - o) * -34).toFixed(1)}px) scale(${(.955 + .045 * o).toFixed(4)})`;
+  see(tryit, f(3.16, 3.34));
+  if (q > 3.1 && !begun) { begun = true; pc.play("start"); }
 }
 const where = () => calm ? (scrollY > H * .6 ? 3.5 : 0) : clamp(scrollY / long * END, 0, END), front = () => where() < .3, there = () => where() > 3.0;
 /* To the desk, quickly but so that it can be watched. */
