@@ -230,7 +230,7 @@ let text = "", typer, ear = null, heard = "", downAt = 0, chosen = "";
 const show = t => front() ? caption(t ? `“${t}”` : "…", "hear") : pc.hear(t);
 function press(id) {
   if (held || leaping || !(front() || there())) return;
-  held = true; downAt = performance.now(); clearTimeout(invite); tune.quiet(true); pin.classList.add("hearing"); wake();
+  held = true; downAt = performance.now(); clearTimeout(invite); tune.quiet(true); pin.classList.add("hearing"); root.classList.add("held"); wake();
   if (ear) { heard = ""; show(""); try { ear.start(); } catch {} return; }
   chosen = id || pc.next(); text = pc.label(chosen); let n = 0; clearInterval(typer); show("");
   typer = setInterval(() => { n++; show(text.slice(0, n)); if (n >= text.length) clearInterval(typer); }, 22);
@@ -240,7 +240,7 @@ async function release() {
   const short = 420 - (performance.now() - downAt);
   if (short > 0) await wait(short);
   if (!held) return;
-  held = false; pin.classList.remove("hearing"); tune.quiet(false); wake();
+  held = false; pin.classList.remove("hearing"); root.classList.remove("held"); tune.quiet(false); wake();
   if (ear) return ear.stop();
   clearInterval(typer); show(text); await wait(180); if (!held) act(chosen);
 }
@@ -251,7 +251,7 @@ async function act(id, spoken) {
 }
 function cancel() {                                           // the finger wanted to scroll, not to talk
   if (!held) return;
-  held = false; pin.classList.remove("hearing"); clearInterval(typer); tune.quiet(false); if (ear) { const e = ear; ear = null; e.abort(); ear = e; }
+  held = false; pin.classList.remove("hearing"); root.classList.remove("held"); clearInterval(typer); tune.quiet(false); if (ear) { const e = ear; ear = null; e.abort(); ear = e; }
   if (front()) { caption("Hold the key"); later(); } else pc.unsaid();
   wake();
 }
@@ -274,7 +274,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { can
 /* Their own voice, if they like: the speech service of their browser, never ours. */
 const Ear = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (Ear) {
-  const mic = $("#mic"), note = $("#micnote"), off = why => { ear = null; mic.setAttribute("aria-pressed", "false"); mic.textContent = "Use my own voice"; note.textContent = why || ""; held = false; pin.classList.remove("hearing"); hints(); };
+  const mic = $("#mic"), note = $("#micnote"), off = why => { ear = null; mic.setAttribute("aria-pressed", "false"); $("span", mic).textContent = "Use my own voice"; note.textContent = why || ""; held = false; pin.classList.remove("hearing"); hints(); };
   mic.hidden = false;
   mic.onclick = () => {
     if (ear) return off();
@@ -282,7 +282,7 @@ if (Ear) {
     e.onresult = r => { heard = [...r.results].map(x => x[0].transcript).join(" ").trim(); level = .6 + Math.random() * .4; show(heard); };
     e.onend = () => { if (ear !== e) return; if (held) { try { e.start(); } catch {} } else act(heard ? pc.match(heard) : "", heard); };
     e.onerror = x => { if (x.error !== "no-speech" && x.error !== "aborted") off(x.error === "not-allowed" ? "The browser said no to the microphone." : "The browser can’t listen just now."); };
-    ear = e; mic.setAttribute("aria-pressed", "true"); mic.textContent = "Stop using my voice";
+    ear = e; mic.setAttribute("aria-pressed", "true"); $("span", mic).textContent = "Stop using my voice";
     note.textContent = "Your browser’s own speech service turns your voice into words. We never get it."; hints();
   };
 }
