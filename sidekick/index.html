@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sidekick: use your PC without a mouse or keyboard</title>
 <meta name="robots" content="noindex">
+<title>Sidekick: use your PC without a mouse or keyboard</title>
 <meta name="description" content="You only need one key. Hold it, say what you want, let go. Sidekick does it for you, on Windows 10 and 11. 25 free requests, no card.">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:title" content="Use your PC without a mouse or keyboard. Literally.">
@@ -311,7 +311,13 @@ section.safe {padding:var(--section) var(--side);overflow:hidden}
 
 section.price {padding-left:var(--side);padding-right:var(--side)}
 .price h2 {font-size:clamp(50px,9.4vw,136px);letter-spacing:-.058em;line-height:1}
-.price .lead {margin:var(--s5) 0 var(--s6)}
+.price .lead {margin:var(--s5) 0 0}
+.day {list-style:none;margin:var(--s6) auto 0;padding:0;width:min(100%,560px);text-align:left}
+.day li {display:grid;grid-template-columns:4.2em 1fr;align-items:baseline;padding:15px 0;border-top:1px solid var(--line)}
+.day li:last-child {border-bottom:1px solid var(--line)}
+.day time {font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.day span {font-size:clamp(18px,1.4vw,21px);font-weight:600;letter-spacing:-.018em;line-height:1.3;text-wrap:pretty}
+.much {margin:var(--s5) auto var(--s6);max-width:29em;color:var(--mut);text-wrap:balance}
 .fine {margin-top:var(--s5);font-size:14px;letter-spacing:-.006em;color:var(--mut)}
 section.faq {display:grid;grid-template-columns:4fr 8fr;gap:var(--s5);padding-left:var(--side);padding-right:var(--side);padding-bottom:var(--section)}
 .faq h2 {position:sticky;top:96px;align-self:start}
@@ -515,9 +521,17 @@ footer a:hover {text-decoration:underline}
 
   <section class="price" id="price">
     <h2>£9.99 a month.</h2>
-    <p class="lead">Everything in it, on up to two PCs. Use it all day.<br>Cancel any time, in the app.</p>
+    <p class="lead">Use it all day, on up to two PCs. Cancel any time, in the app.</p>
+    <ol class="day" aria-label="A normal day with Sidekick">
+      <li><time>08:50</time><span>“Sidekick start.”</span></li>
+      <li><time>10:15</time><span>“Tell Sam I’ll be there at three.”</span></li>
+      <li><time>12:30</time><span>“Order my usual lunch.”</span></li>
+      <li><time>15:10</time><span>“Which of these three is the cheapest?”</span></li>
+      <li><time>17:45</time><span>“Close everything and lock the PC.”</span></li>
+      <li><time>20:20</time><span>“Find us something funny, under two hours.”</span></li>
+    </ol>
+    <p class="much">That’s a normal day. Yours can be five times as busy, every day of the month, for the same £9.99.</p>
     <p class="go"><a class="cta" data-download href="#">Try it free</a><span>25 requests. No card, no sign-up.</span></p>
-    <p class="fine">Fair use is 1,000 requests a month. That’s about one every half hour you’re awake.</p>
   </section>
 
   <section class="faq" id="questions">
@@ -525,7 +539,7 @@ footer a:hover {text-decoration:underline}
     <div>
       <details><summary>Do I really not need a mouse or keyboard?</summary><p>You need one key, Right Ctrl, to hold while you talk. You can pick another one in the settings. Everything else you can say. Keep the mouse for games and for fine work, like retouching a photo.</p></details>
       <details><summary>What do I need?</summary><p>Windows 10 or 11 (64-bit), a microphone and an internet connection.</p></details>
-      <details><summary>How much can I use it?</summary><p>All day. Fair use is 1,000 requests a month, about one every half hour you’re awake. “Find a train to Leeds tomorrow morning” counts as one, however many clicks it takes. Quick things like “next tab” or “stop” don’t count at all. If you ever get close, Sidekick tells you, and it never charges you more.</p></details>
+      <details><summary>How much can I use it?</summary><p>As much as someone who’s at their PC all day needs: about 30 requests a day, every day, which is 1,000 a month. “Find a train to Leeds tomorrow morning” is one request, however many clicks it takes. Quick things like “next tab” or “stop” don’t count at all. If you ever get close, Sidekick tells you, and it never charges you more.</p></details>
       <details><summary>Which other AIs can it use?</summary><p>Claude Code, Codex and T3 Code, if they’re on your PC and signed in. They work on the plan you already have with them. Without them Sidekick does everything else on this page; it just can’t build things for you.</p></details>
       <details><summary>Is it always listening?</summary><p>No. There’s no wake word. It hears you only while you hold the key.</p></details>
       <details><summary>Can it do everything?</summary><p>Most things you can see on your screen. It can’t work in windows that run as administrator, because Windows keeps those apart. And it can get things wrong, which is why it asks before anything that matters.</p></details>
@@ -543,7 +557,8 @@ footer a:hover {text-decoration:underline}
 
 <footer data-dark>
   <p>Windows is a trademark of Microsoft. Google is a trademark of Google LLC. Sidekick is made by neither of them.</p>
-  </footer>
+  
+</footer>
 <script>"use strict";
 /* The Sidekick icon as a real thing: a key of black glass with five tubes of light let into it, in a tray of machined aluminium, photographed under soft lamps.
    Every dot is traced by the graphics card (glass, reflections of the tubes, shadows). While the key moves it is drawn once per picture; as soon as it rests,
