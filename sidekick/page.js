@@ -398,7 +398,7 @@ deaf.addEventListener("pointerenter", () => hear(true)); ["pointerleave", "point
 addEventListener("keydown", e => { if (e.code === "ControlRight") hear(true); }); addEventListener("keyup", e => { if (e.code === "ControlRight") hear(false); });
 addEventListener("blur", () => hear(false)); document.addEventListener("visibilitychange", () => { if (document.hidden) hear(false); }); changes(() => hear(false));
 near(deaf, () => { lean5 = .5; setTimeout(() => hear(true), 500); setTimeout(() => { if (!deaf.matches(":hover")) hear(false); }, 2300); }, .25);
-if (!calm) { roll($("#exesize"), "0.0 MB"); near($("#exesize"), () => roll($("#exesize"), "4.3 MB", 1), 1); }
+if (!calm) { roll($("#exesize"), "0.0 MB"); near($("#exesize"), () => roll($("#exesize"), "5.5 MB", 1), 1); }
 
 /* The line between the PC and Google is a string. It can be plucked, and it makes way for whoever wants to get in between. */
 {
