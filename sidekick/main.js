@@ -212,14 +212,15 @@ const tune = {
 
 /* ---- the small PC, and what stands beside the key ---- */
 const hint = $("#hint"), pc = makeDesk(screen, {calm: () => calm, seen: () => seen, tune, changed: hints});
-for (const [i, id] of pc.chips.entries()) {
+for (const [i, id] of pc.chips().entries()) {
   const b = Object.assign(document.createElement("button"), {type: "button", className: "chip"}); b.dataset.id = id;
-  b.onclick = async () => { if (held) return; press(id); const me = hold; await wait(560); release(me); };
+  b.onclick = async () => { if (held) return; press(b.dataset.id); const me = hold; await wait(560); release(me); };
   $(i < 4 ? "#chipsl" : "#chipsr").append(b);
 }
 function hints() {
-  const next = pc.next();
-  $$(".chip").forEach(c => { c.textContent = `“${pc.label(c.dataset.id)}”`; if (c.dataset.id === next) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current"); });
+  const next = pc.next(), now = pc.chips();
+  $$(".chip").forEach((c, i) => { if (c.dataset.id !== now[i]) { c.dataset.id = now[i]; Move.from(c, {opacity: 0, translate: "0 6px"}, .4, .9); } c.textContent = `“${pc.label(c.dataset.id)}”`; if (c.dataset.id === next) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current"); });
+  for (const c of $$(".chip[aria-current]")) { const row = c.parentElement; if (row.scrollWidth > row.clientWidth + 2) row.scrollBy({left: c.getBoundingClientRect().left - row.getBoundingClientRect().left - 16, behavior: calm ? "auto" : "smooth"}); }      // on a phone the rows can be longer than the screen
   Move.words(hint, ear ? "Hold the key and talk" : `Hold the key to say “${pc.label(next)}”`);
 }
 let invite;

@@ -28,7 +28,7 @@ function makeDesk(screen, env) {
   const WIDE = {full: [1, 1.6, 98, 96.8], left: [1, 1.6, 48.6, 96.8], right: [50.4, 1.6, 48.6, 96.8], back: [1, 1.6, 48.6, 96.8], fore: [50.4, 1.6, 48.6, 96.8], mid: [21, 7, 58, 84], corner: [63, 44, 35.6, 54], tall: [36, 3, 28, 94]};
   const SMALL = {full: [1.5, 1.6, 97, 96.8], left: [1.5, 1.6, 48, 96.8], right: [50.5, 1.6, 48, 96.8], back: [1.5, 1.6, 84, 66], fore: [17, 31, 81.5, 67.4], mid: [5, 6, 90, 86], corner: [34, 40, 64.5, 58.4], tall: [17, 3, 66, 94]};   // a phone: windows lie over each other, as on a small screen
   const slots = () => screen.clientWidth < 560 ? SMALL : WIDE;
-  const NAME = {browser: "Browser", notes: "Notes", t3: "T3 Code", chat: "WhatsApp", music: "Music", files: "Downloads", app: "Reminders"};
+  const NAME = {browser: "Browser", notes: "Notes", t3: "T3 Code", chat: "WhatsApp", music: "Music", files: "Downloads", app: "Reminders", pad: "Pad"};
   const APP = {
     browser: `<div class="tabs"></div><div class="url"></div><div class="pg"></div>`,
     notes: `<p class="ttl">Shopping</p><ul class="list"><li>Milk</li><li>Eggs</li><li>Coffee</li><li>Something for Mum</li></ul>`,
@@ -43,13 +43,14 @@ function makeDesk(screen, env) {
     ChatGPT: ["chatgpt.com", "gpt", `<p class="hello">Good morning.<br>What are we doing today?</p><p class="box">Ask anything</p>`],
     YouTube: ["youtube.com/watch", "yt", `<div class="vid plays"><div class="scene"><img src="film-sky.svg" alt=""><img class="moon" src="film-moon.svg" alt=""><img src="film-hills.svg" alt=""><img class="train" src="film-train.svg" alt=""><img src="film-front.svg" alt=""></div><i></i><span><b></b></span><em><u>3:12</u> / 10:00:00</em></div><p class="ttl">The night train, ten hours of it</p><p class="by">Quiet Hours · 1.2M views</p><ul class="next"><li><i></i><span>First light over the hills<small>8:41:00</small></span></li><li><i></i><span>Rain on a tin roof<small>3:00:00</small></span></li><li><i></i><span>A fire in the grate<small>12:05</small></span></li></ul>`],
     Trains: ["nationalrail.co.uk", "rail", `<p class="ttl">London King’s Cross to Leeds</p><p class="by">Wednesday 30 December, before noon</p><ul class="rows"><li><span>09:15</span><span>2 h 13 min</span><b>£32.00</b></li><li class="best"><span>10:20</span><span>2 h 09 min</span><b>£18.00</b></li><li><span>11:30</span><span>2 h 16 min</span><b>£24.00</b></li></ul>`],
+    [SHOPS[1][0]]: ["hilltop.example/iphone-18-pro-max", "shop", (([n, m, up]) => `<p class="ttl">iPhone 18 Pro Max</p><p class="by">${n}</p><dl><div><dt>A month</dt><dd>${pounds(m)}</dd></div><div><dt>Upfront</dt><dd>${pounds(up)}</dd></div><div><dt>For</dt><dd>${MONTHS} months</dd></div></dl><p class="by">An example. There is no such shop.</p>`)(SHOPS[1])],
     X: ["x.com/home", "feed", [["Sam Taylor", "Fixed the shed door. Only took three years."], ["The Leeds Gazette", "Snow on the tops tonight. The trains are running."], ["Priya", "Made soup. Told everyone. Nobody asked."], ["Tom at the allotment", "Leeks are in. See you in spring."], ["Five-a-side", "Thursday is on. Bring a light shirt and a dark one."],
       ["Aunt Jo", "Who has my pie dish? I will find out."], ["Quiet Hours", "New video: the night train, ten hours of it."], ["Mia", "Three days to the holiday. Not counting. Counting."], ["Corner Bakery", "The last mince pies of the year. Then we rest."], ["Dad", "How do I turn this off"],
       ["The Weather", "Tomorrow: dry, bright and cold. A good day for a walk."], ["Sam Taylor", "The shed door has fallen off again."]].map(p => post(...p)).join("")],
   };
   const up = new Map();
   let tabs = [], threads = [{title: "Website", state: "Working, 12 min", by: "Claude", steps: ["Read your notes", "Built the first page", "Checking it on a phone"], at: 2}, {title: "Holiday photos", state: "Sorted", by: "Gemini", steps: ["Looked through 412 photos", "Made a folder for each trip"], at: 2}, {title: "Budget sheet", state: "Done", by: "Codex", steps: ["Added up the year"], at: 1}];
-  const iconOf = app => $(`.tb [data-app="${app}"]`) || $(".job") || $(".tray .logo"), inFront = () => [...up].sort((a, b) => b[1].style.zIndex - a[1].style.zIndex)[0]?.[0];
+  const iconOf = app => $(`.tb [data-app="${app}"]`) || $(".job") || $(".tray .logo"), inFront = () => [...up].filter(([a]) => a !== "pad").sort((a, b) => b[1].style.zIndex - a[1].style.zIndex)[0]?.[0];
   const lights = () => { const front = inFront(); for (const i of $$(".tb [data-app]")) { i.classList.toggle("on", up.has(i.dataset.app)); i.classList.toggle("front", i.dataset.app === front); } };
   const raise = w => { w.style.zIndex = ++z; lights(); return w; };
   function place(w, slot) { const r = slots()[slot]; w.dataset.slot = slot; ["--x", "--y", "--w", "--h"].forEach((k, i) => w.style.setProperty(k, r[i])); return raise(w); }
@@ -68,7 +69,7 @@ function makeDesk(screen, env) {
     return w;
   }
   function close(app) {
-    const w = up.get(app); if (!w) return; up.delete(app); lights(); nod(app); screen.classList.toggle("full", up.size > 0);
+    const w = up.get(app); if (!w) return; up.delete(app); lights(); screen.classList.toggle("full", up.size > 0); if (app === "pad") { pad = that = null; w.style.pointerEvents = "none"; return Move.away(w, {opacity: 0, translate: "calc(12*var(--u)) 0"}, 160); } nod(app);
     if (env.calm()) return w.remove(); w.style.pointerEvents = "none"; w.animate([{}, atIcon(w, app)], {duration: 260, easing: "cubic-bezier(.5,0,.8,.3)", fill: "forwards"}).finished.then(() => w.remove(), () => w.remove());
   }
   const only = (...keep) => { for (const a of [...up.keys()]) if (!keep.includes(a)) close(a); };
@@ -80,6 +81,18 @@ function makeDesk(screen, env) {
     if (!same) Move.from(pg, {opacity: 0, translate: "0 10px"}, .4, .9);
     return w;
   }
+  /* ---- its own small screen (pad.js) ---- It stands on the right, in the middle of the height, and grows from there; where they have put it, the next thing comes as well. No window of theirs makes way for it, and none is taken away. */
+  let pad = null, that = null;                                 // that: the shop that was spoken of last
+  function stands(w, h) {
+    const e = up.get("pad") || pad?.el; if (!e) return; const W = wins.offsetWidth, H = wins.offsetHeight, u = parseFloat(getComputedStyle(e).fontSize) / 14, pw = w * u / W * 100, ph = h * u / H * 100, x = parseFloat(e.style.getPropertyValue("--x")), y = parseFloat(e.style.getPropertyValue("--y")), was = e.sized; e.sized = [pw, ph];
+    const right = was ? x + was[0] : 100 - 24 * u / W * 100, mid = was ? y + was[1] / 2 : 50; e.style.setProperty("--x", Move.clamp(was && x < 100 - right ? x : right - pw, .6, Math.max(.6, 99.4 - pw)).toFixed(2)); e.style.setProperty("--y", Move.clamp(mid - ph / 2, 1.2, Math.max(1.2, 98.8 - ph)).toFixed(2));
+  }
+  function shown() {
+    if (pad) return pad; const w = make(`<div class="w pad" data-slot="free"></div>`); wins.append(w); up.set("pad", w); pad = makePad(w, {closed: () => { close("pad"); env.changed(); }, sized: stands}); screen.classList.add("full");
+    Move.from(w, {opacity: 0, translate: "calc(12*var(--u)) 0"}, .4, .95); return pad;
+  }
+  const ON_PAD = ["flag", "phone", "second", "sum", "shut", "bigger", "lights", "tune", "stop", "yes", "no"];           // whoever goes on to something else has seen it
+
   /* The jobs on the left: the one in front has moved there, and the others made room. On the right how far it is, and what was asked and said. */
   function draw() {
     const w = up.get("t3"); if (!w) return;
@@ -109,7 +122,7 @@ function makeDesk(screen, env) {
     w.style.setProperty("--x", (x / W * 100).toFixed(2)); w.style.setProperty("--y", (y / H * 100).toFixed(2)); requestAnimationFrame(follows);
   }
   wins.addEventListener("pointerdown", e => {
-    const w = e.target.closest(".w"); if (!w || e.button || took) return; raise(w); if (!e.target.closest(".wt") || e.target.closest("[data-do]")) return;
+    const w = e.target.closest(".w"); if (!w || e.button || took) return; raise(w); if (!e.target.closest(".wt,.ph") || e.target.closest("[data-do],[data-p]")) return;
     const o = wins.getBoundingClientRect(), r = w.getBoundingClientRect(); e.preventDefault(); wins.setPointerCapture(e.pointerId);
     took = {w, id: e.pointerId, on: false, left: o.left, top: o.top, W: o.width, H: o.height, x: e.clientX - o.left, y: e.clientY - o.top, x0: e.clientX, y0: e.clientY, at: (e.clientX - r.left) / r.width, deep: e.clientY - r.top, vx: 0, vy: 0, t: e.timeStamp, slot: null};
   });
@@ -120,11 +133,11 @@ function makeDesk(screen, env) {
       if (el.dataset.slot !== "free") { el.style.setProperty("--w", w); el.style.setProperty("--h", h); el.dataset.slot = "free"; } took.tilt = new Move.Spring(0, a => { el.style.rotate = a.toFixed(2) + "deg"; }, .35, .6); requestAnimationFrame(follows);
     }
     const dt = Math.max(e.timeStamp - took.t, 1); took.vx = took.vx * .6 + (x - took.x) / dt * .4; took.vy = took.vy * .6 + (y - took.y) / dt * .4; Object.assign(took, {x, y, t: e.timeStamp}); took.tilt.to(Move.clamp(took.vx * 1.6, -3, 3)); clearTimeout(took.still); took.still = setTimeout(() => took?.tilt?.to(0), 90);
-    show(x < took.W * .05 ? "left" : x > took.W * .95 ? "right" : y < took.H * .035 ? "full" : null);
+    if (took.w !== up.get("pad")) show(x < took.W * .05 ? "left" : x > took.W * .95 ? "right" : y < took.H * .035 ? "full" : null);
   });
   function letGo(e) {
     if (took?.id !== e.pointerId) return; const t = took, {w, slot} = t; took = null; shade.classList.remove("on"); if (!t.on) return; clearTimeout(t.still); t.tilt.to(0); void w.offsetWidth; w.classList.remove("held2");
-    if (slot) { const other = [...up.values()].filter(o => o !== w).sort((a, b) => b.style.zIndex - a.style.zIndex)[0], half = slot === "left" ? "right" : "left"; if (slot !== "full" && other && other.dataset.slot !== half) place(other, half); place(w, slot); return; }
+    if (slot) { const other = [...up.values()].filter(o => o !== w && o !== up.get("pad")).sort((a, b) => b.style.zIndex - a.style.zIndex)[0], half = slot === "left" ? "right" : "left"; if (slot !== "full" && other && other.dataset.slot !== half) place(other, half); place(w, slot); return; }
     const far = e.timeStamp - t.t > 80 ? 0 : 110, x = (t.x + t.vx * far - t.at * w.offsetWidth) / t.W * 100, y = (t.y + t.vy * far - t.deep) / t.H * 100, [fw, fh] = [w.offsetWidth / t.W * 100, 100];
     w.style.setProperty("--x", Move.clamp(x, -fw * .4, 100 - fw * .6).toFixed(2)); w.style.setProperty("--y", Move.clamp(y, .6, fh - 9).toFixed(2));
   }
@@ -216,6 +229,23 @@ function makeDesk(screen, env) {
       const a = put(`<p class="is-think">${`<span class="logo">${BARS}</span>`}</p>`); await step(1100); a.className = ""; a.textContent = over ? "It’s finished. You can look at it." : "About eight minutes. Two checks left."; Move.from(a, {opacity: .3, scale: ".96"}, .4, .7);
       say(over ? `${t.by} says it’s finished.` : `${t.by} says: about eight minutes.`);
     }},
+    flag: {say: "Show me the flag of Japan.", hear: /flag|japan/, async run() {
+      const p = shown(); that = null; if (p.sheet !== SHEETS.japan) { p.show(SHEETS.wait("Japan", "Looking for the flag of Japan")); say("Looking for the flag of Japan.", "think"); await step(720); p.show(SHEETS.japan); } say("The flag of Japan.");
+    }},
+    phone: {say: "Show me iPhone 18 Pro Max prices.", hear: /iphone|phone|month|price/, async run() {
+      const p = shown(), names = SHOPS.map(s => s[0]); that = null; p.show(SHEETS.wait(SHEETS.phone.title, "Looking for shops that have it")); say("Looking at three shops.", "think"); await step(760);
+      await p.fill(SHEETS.phone, names.map(n => `Looking at ${n}`), step); that = 2; follow = "second"; say(`${names[2]} is the cheapest, at ${pounds(SHOPS[2][1])} a month.`);
+    }},
+    second: {say: "The second one.", hear: /second|number two|the other one/, async run() {
+      if (that === null) return say("Ask me for a list first, then say “the second one”.");
+      const small = screen.clientWidth < 560; if (small) close("pad"); that = 1; browse(SHOPS[1][0], small ? "full" : "left"); follow = "sum"; say(`${SHOPS[1][0]}, ${pounds(SHOPS[1][1])} a month.`);
+    }},
+    sum: {say: "How much is that altogether?", hear: /altogether|in total|in all|how much/, async run() {
+      if (that === null) return say("How much is what? Ask me for the prices first.");
+      const i = that, [n, m, first] = SHOPS[i]; shown().show(SHEETS.whole(i)); that = i; follow = "shut"; say(`${pounds(m * MONTHS + first)} with ${n}.`);
+    }},
+    shut: {say: "Close it.", fast: true, hear: /^(ok |okay |now )?(close|hide|shut) (it|that|this|the pad|your pad)( now| please)?$/, async run() { if (pad) { close("pad"); say("Closed."); } else say("Nothing of mine is open."); }},
+    bigger: {say: "Make it bigger.", fast: true, hear: /bigger|larger/, async run() { if (pad) { pad.size(1.25); say("Bigger."); } else say("Nothing of mine is open."); }},
     tune: {say: "Play something relaxing.", hear: /play|music|song|tune|relax/, async run() { open("music", "corner"); env.tune.play(); say("Playing."); follow = "stop"; }},
     stop: {say: "Stop.", fast: true, hear: /stop|pause|quiet|enough|silence/, async run() { const was = gliding === moving || env.tune.on; env.tune.stop(); moving++; say(was ? "Stopped." : "Nothing to stop."); }},
     invoice: {say: "Where’s my invoice?", hear: /invoice|file|where/, async run() { const w = open("files", "mid"); w.classList.remove("found"); await step(650); w.classList.add("found"); say("Found it, in Downloads."); }},
@@ -233,7 +263,10 @@ function makeDesk(screen, env) {
     yes: {say: "Yes.", fast: true, async run(q) { q ? q(true) : say("Nothing to say yes to."); }},
     no: {say: "No.", fast: true, async run(q) { q ? q(false) : say("All right."); }},
   };
-  const ORDER = ["start", "side", "mum", "train", "build", "ask", "tune", "lights", "invoice", "scroll", "close"];
+  const ORDER = ["start", "flag", "side", "mum", "phone", "train", "build", "ask", "tune", "lights", "invoice", "scroll", "close"];
+  /* The eight beside the key. What stands on the pad can be talked about, and then those sentences are among them. */
+  const CHIPS = ["start", "flag", "mum", "train", "phone", "build", "ask", "tune"];
+  const chips = () => { const all = [...CHIPS]; if (that !== null) all.splice(5, 2, "second", "sum"); if (pad) all[7] = "shut"; return all; };
   const label = id => { const s = SCENES[id].say; return typeof s === "function" ? s() : s; };
   const next = () => question ? "yes" : follow || ORDER[turn % ORDER.length];
 
@@ -241,6 +274,7 @@ function makeDesk(screen, env) {
     const sc = SCENES[id]; if (!sc) return;
     const me = ++run, q = question; if (took?.on) { took.w.classList.remove("held2"); took.tilt.to(0); shade.classList.remove("on"); took = null; } question = null; follow = null; busy = true; answer.hidden = true; env.changed();
     try {
+      if (pad && !ON_PAD.includes(id)) close("pad");
       if (locked) { locked = false; screen.classList.remove("locked"); Move.roll(clock, "20:14"); await step(380); }
       if (!sc.fast) { say("", "think"); await step(440); }
       await sc.run(q);
@@ -252,13 +286,14 @@ function makeDesk(screen, env) {
     const t = said.toLowerCase().replace(/[’']/g, "").trim();
     if (question && /^(yes|yeah|yep|ok|sure|send|do it)/.test(t)) return "yes";
     if (question && /^(no|nope|dont|stop|leave)/.test(t)) return "no";
+    const own = ["shut", "bigger", "flag", "phone", "second", "sum"].find(id => SCENES[id].hear.test(t)); if (own && !(own === "phone" && $(".rows"))) return own;
     if (/show|see it|open it/.test(t)) return follow === "app" ? "app" : "show";
     return ["ask", "stop", "circle", "scroll", "close", "start", "mum", "train", "build", "tune", "invoice", "lights", "side"].find(id => SCENES[id].hear.test(t)) || null;
   }
   cap.addEventListener("click", e => { if (e.target.matches("[data-yes]")) play("yes"); if (e.target.matches("[data-no]")) play("no"); });
 
   return {
-    play, next, label, match, chips: ORDER.slice(0, 8),
+    play, next, label, match, chips,
     get busy() { return busy; },
     hear(text) { say(text ? `“${text}”` : "", "hear"); },
     unsaid() { if (question) say(asked, "ask", question); else { cap.classList.replace("is-hear", "is-rest"); cap.classList.add("away"); } },

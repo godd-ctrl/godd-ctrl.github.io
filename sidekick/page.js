@@ -184,6 +184,29 @@ function drift(t) {
 new IntersectionObserver(([e]) => { insight = e.isIntersecting; drifts(); }).observe(says); new ResizeObserver(drifts).observe(says); changes(drifts);
 lay("");
 
+/* ---- its own screen ---- What is said on the left comes up on the pad, and whatever is said next is meant the way a person would mean it. */
+{
+  const WANTS = [["Show me the flag of Japan.", "Looking for the flag of Japan", SHEETS.japan, "The flag of Japan.", "And France?", SHEETS.france, "The flag of France."],
+    ["What’s the weather this week?", "Looking up the weather", SHEETS.weather(-1), "Dry and bright tomorrow, then rain on Friday.", "Which day is best for a walk?", SHEETS.weather(0), "Wednesday. It stays dry all day.", true],
+    ["Show me the cheapest iPhone deal.", "Looking at three shops", SHEETS.phone, `Tin Can, at ${pounds(SHOPS[2][1])} a month.`, "How much is that altogether?", SHEETS.whole(2), `${pounds(SHOPS[2][1] * MONTHS + SHOPS[2][2])} with Tin Can.`],
+    ["Show me what I spent this week.", "Adding it up", SHEETS.spent, "£214.60, a third of it on Saturday.", "And without Saturday?", SHEETS.rest, "£142.60."]];
+  const list = $("#wants"), stand = $("#stand"), told = $("#told"), words = $("#toldwords"), el = $("#pad"), narrow = matchMedia("(max-width:599px)"); let turn = 0, mine = false; el.hidden = true;
+  const shut = () => { turn++; if (Move.calm()) el.hidden = true; else el.animate([{opacity: 1, translate: "0 0"}, {opacity: 0, translate: "12px 0"}], {duration: 160, easing: "ease-in"}).finished.then(() => { el.hidden = true; }, () => {}); tell(told, words, "Closed. Say “show me”, and it’s back."); $("[aria-pressed=true]", list)?.focus({preventScroll: true}); };
+  const pad = makePad(el, {links: true, focus: true, closed: shut, most: () => narrow.matches ? 330 : 640}); narrow.addEventListener("change", () => pad.again());
+  /* `next`: it is what follows from the sentence before. */
+  async function want(i, next) {
+    const w = WANTS[i], [say, looks, sheet, answer] = next ? [w[4], "", w[5], w[6]] : w, me = ++turn, rest = async ms => { await wait(calm ? 0 : ms); if (me !== turn) throw turn; };
+    flip(() => $$("li", list), () => $$("li", list).forEach((li, k) => { const [a, b] = li.children; a.setAttribute("aria-pressed", k === i && !next); b.setAttribute("aria-pressed", k === i && !!next); b.hidden = k !== i; }), {quick: .5});
+    try {
+      tell(told, words, `“${say}”`, "hear"); await rest(560); const come = el.hidden; if (come) { el.getAnimations().forEach(a => a.cancel()); el.hidden = false; }
+      if (!next) { pad.show(SHEETS.wait(sheet.title, looks)); if (come) Move.from(el, {opacity: 0, translate: "12px 0"}, .4, .95); tell(told, words, looks + ".", "think"); await rest(680); } else { tell(told, words, `“${say}”`, "think"); await rest(420); if (come) Move.from(el, {opacity: 0, translate: "12px 0"}, .4, .95); }
+      pad.show(sheet, {same: next && w[7]}); tell(told, words, answer); $("#toldsays").textContent = mine ? answer : "";
+    } catch (e) { if (typeof e !== "number") throw e; }
+  }
+  WANTS.forEach((w, i) => { const li = make(`<li><button type="button" aria-pressed="false">“${w[0]}”</button><button type="button" class="then" aria-pressed="false" hidden>“${w[4]}”</button></li>`); [...li.children].forEach((b, k) => { b.onclick = () => { mine = true; want(i, !!k); }; }); list.append(li); });
+  near(stand, () => { if (!mine) want(0); }, .45);
+}
+
 /* ---- what it points at ---- A lens over a picture, and Sidekick says what lies under it. Places are in the measures of the picture (1400 x 700). */
 const stage = $("#stage"), pane = $("#lens"), seen = $("#seen"), seenwords = $("#seenwords"), poster = $(".poster");
 const THINGS = [["sun", 905, 318, 88, 88, "What’s that?", "The sun, a few minutes after it came up."], ["birds", 1022, 168, 78, 44, "What are those?", "Birds, four of them. Too far away to say which."], ["train", 286, 440, 240, 20, "Where’s this going?", "Into the hill. It’s a night train with five coaches."],
@@ -309,7 +332,7 @@ changes(() => panel?.movement(Math.max(0, ["", "on", "off"].indexOf(Motion.get()
 const LEVELS = [["First words", ["“Open Notepad.”", "“Write a shopping list: milk, eggs and coffee.”", "“What’s this?”", "“Set a timer for one minute.”"]],
   ["Make it yours", ["“I’ll call you NAME.”", "“Remember I like tea.”", "“Save this as NAME start.”", "“NAME start.”"]],
   ["Your whole PC", ["“Open YouTube on the left and Notepad on the right.”", "“Turn on dark mode.”", "“Find the last thing I downloaded.”", "“Get me Spotify.”"]],
-  ["Errands", ["“What’s in the news today?”", "“Find a train from Leeds to London tomorrow, in the background.”", "“Find an umbrella under £15 and put it in my basket.”"]],
+  ["Errands", ["“What’s in the news today?”", "“Show me the flag of Japan.”", "“Close it.”", "“Find a train from Leeds to London tomorrow, in the background.”", "“Find an umbrella under £15 and put it in my basket.”"]],
   ["Your team", ["“Get me T3 Code.”", "Sign in to the AI you use: Claude, ChatGPT or Gemini. No paid plan needed.", "“Make me a page that counts down to my birthday.”", "“How’s it going?”"]]];
 const tubes = $$("#game .bars button"), done = LEVELS.map(() => new Set()), steps = $("#levelsteps");
 const fill = tubes.map(b => new Spring(0, v => { $("i", b).style.transform = `translateY(${(clamp(1 - v, 0, 1) * 101.2).toFixed(2)}%)`; }, .62, .52, .001));

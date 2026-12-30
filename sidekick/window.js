@@ -71,6 +71,8 @@ function makePanel(el, {name = "Sidekick", renamed, moves, movement = 0} = {}) {
         ]},
         {title: "Errands", steps: [
           {t: "Ask the web", h: "Say “What’s in the news today?”", done: false},
+          {t: "A screen of its own", h: "Say “Show me the flag of Japan”, or anything you’d like to look at.", done: false},
+          {t: "Put it away", h: "That small window is Sidekick’s own pad. Say “Close it”.", done: false},
           {t: "Work in the background", h: "Say “Find a train from Leeds to London tomorrow, in the background”.", done: false},
           {t: "Fill a basket", h: "Say “Find an umbrella under £15 and put it in my basket”.", done: false},
         ]},

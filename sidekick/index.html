@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="main.css">
 <link rel="stylesheet" href="window.css">
 <script src="motion.js" defer></script>
+<script src="pad.js" defer></script>
 <script src="key.js" defer></script>
 <script src="desk.js" defer></script>
 <script src="window.js" defer></script>
@@ -117,6 +118,7 @@
     <div class="kinds" id="kinds" role="group" aria-label="Kinds of things to say"><button type="button" aria-pressed="true" data-k="">All</button><button type="button" aria-pressed="false" data-k="pc">Windows</button><button type="button" aria-pressed="false" data-k="text">Writing</button><button type="button" aria-pressed="false" data-k="web">The web</button><button type="button" aria-pressed="false" data-k="play">Music and video</button><button type="button" aria-pressed="false" data-k="talk">Messages and calls</button><button type="button" aria-pressed="false" data-k="file">Files</button><button type="button" aria-pressed="false" data-k="shop">Errands</button><button type="button" aria-pressed="false" data-k="make">Building</button><button type="button" aria-pressed="false" data-k="own">Your own</button></div>
     <ul class="says" id="says">
       <li data-k="pc" data-does="Done before you’ve let go.">“Next tab.”</li>
+      <li data-k="web" data-does="It comes up on Sidekick’s own small screen. No new tab.">“Show me the flag of Japan.”</li>
       <li data-k="make" data-does="One of your AIs builds it while you do something else.">“Build me an app for my reminders.”</li>
       <li data-k="talk" data-does="It writes it, shows you, and sends it after your yes.">“Text Mum I’m running ten minutes late.”</li>
       <li data-k="play" data-does="It finds the song and starts it.">“Play Billie Jean by Michael Jackson.”</li>
@@ -147,6 +149,7 @@
       <li data-k="pc" data-does="Done before you’ve let go.">“Switch to dark mode.”</li>
       <li data-k="web" data-does="It marks the place on the page.">“Find the word jacket on this page.”</li>
       <li data-k="shop" data-does="It reads a few shops and gives you the answer.">“Compare the price of these headphones.”</li>
+      <li data-k="shop" data-does="It knows what “that” is, and works it out.">“How much is that altogether?”</li>
       <li data-k="play" data-does="Only that program gets quieter.">“Turn Spotify down a bit.”</li>
       <li data-k="text" data-does="The marked text, translated where it stands.">“Put that in French for me.”</li>
       <li data-k="pc" data-does="It rings, and a tap on the key stops it.">“Set a timer for five minutes.”</li>
@@ -168,6 +171,20 @@
       <li data-k="make" data-does="It opens Paint and draws it.">“Draw a cat in Paint.”</li>
     </ul>
     <p class="does" id="saydoes" aria-live="polite">Point at one to see what happens, or give them a push.</p>
+  </section>
+
+  <section class="shows" id="shows">
+    <h2>It has a screen of its own.</h2>
+    <p class="lead">Say “show me” and it comes up beside your work, with what counts already marked. Then just carry on talking: it knows what you mean.</p>
+    <div class="showing">
+      <ul class="wants" id="wants"></ul>
+      <div class="stand" id="stand" role="group" aria-label="Sidekick’s own screen">
+        <div class="pad" id="pad"></div>
+        <div class="pill is-rest" id="told"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="toldwords">“Show me the flag of Japan.”</span></div>
+        <span class="vh" id="toldsays" role="status"></span>
+      </div>
+    </div>
+    <p class="fine">The weather, the prices and the spending are examples.</p>
   </section>
 
   <section class="sight" id="sight">
@@ -280,6 +297,7 @@
       <details name="q"><summary>Do I really not need a mouse or keyboard?</summary><p>You need one key, Right Ctrl, to hold while you talk. You can pick another one in the settings. Everything else you can say. Keep the mouse for games and for fine work, like retouching a photo.</p></details>
       <details name="q"><summary>What do I need?</summary><p>A PC with Windows 11, a microphone and an internet connection.</p></details>
       <details name="q"><summary>How much can I use it?</summary><p>As much as someone who’s at their PC all day needs: about 30 requests a day, every day, which is 1,000 a month. “Find a train to Leeds tomorrow morning” is one request, however many clicks it takes. Quick things like “next tab” or “stop” don’t count at all. If you ever get close, Sidekick tells you, and it never charges you more.</p></details>
+      <details name="q"><summary>Do I have to say it in a certain way?</summary><p>No. Talk as you would to somebody sitting next to you. “The second one”, “same for Leeds” or “no, the one before that” will do, because it remembers what you were just doing.</p></details>
       <details name="q"><summary>Which other AIs can it use?</summary><p>Claude Code, Codex and T3 Code, and inside T3 Code also Gemini and a free DeepSeek. They work on the plans you already have with them. If you have none, the tutorial shows you which ones are free and how to connect them. Without any, Sidekick does everything else on this page; it just can’t build things for you.</p></details>
       <details name="q"><summary>I already use Claude or ChatGPT. Why this?</summary><p>They wait in a window for you to type. Sidekick is one key, anywhere on your PC: it clicks, types and opens things for you, and when a job is big it gives it to your Claude or ChatGPT and tells you when it’s done. You carry on with what you were doing.</p></details>
       <details name="q"><summary>Is it always listening?</summary><p>No. There’s no wake word. It hears you only while you hold the key.</p></details>
@@ -298,7 +316,7 @@
 </main>
 
 <footer data-dark>
-  <p>Windows is a trademark of Microsoft. Google is a trademark of Google LLC. Claude, ChatGPT, Codex, Gemini, DeepSeek and T3 Code belong to their makers. Sidekick is made by none of them.</p>
+  <p>Windows is a trademark of Microsoft. Google is a trademark of Google LLC. Claude, ChatGPT, Codex, Gemini, DeepSeek, T3 Code and iPhone belong to their makers. Sidekick is made by none of them.</p>
   
 </footer>
 <p class="toast pill" id="toast" role="status" aria-live="polite" hidden></p>

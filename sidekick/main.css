@@ -103,7 +103,7 @@ li.held {position:relative;z-index:3;scale:1.03;transition:scale .3s var(--pop),
 /* ---- the film: the key stays, the page moves, and at the end there is a desk with a screen ---- */
 .js .film {height:520vh;height:520svh}
 /* Without scripts it is a page to read. What needs one is not shown. */
-html:not(.js) :is(.screen,.acts,.try,.dim,#pill,#canvas,.scrub,.wave,.again,.phone,.wire,.who,.kinds,.wishes,.looks,.field,.mons,.shelf,.sayso,.game .bars,.level .no,#perpick,.route,.lens,.spots,.ask p,.learn button,#mouse) {display:none}
+html:not(.js) :is(.screen,.acts,.try,.showing,.dim,#pill,#canvas,.scrub,.wave,.again,.phone,.wire,.who,.kinds,.wishes,.looks,.field,.mons,.shelf,.sayso,.game .bars,.level .no,#perpick,.route,.lens,.spots,.ask p,.learn button,#mouse) {display:none}
 html:not(.js) header:before {opacity:1}
 html:not(.js) .key {top:66%;width:330px;height:330px;margin:-165px 0 0 -165px;background:url(key.png) center/contain no-repeat}
 .pin {position:sticky;top:0;height:100vh;height:100svh;min-height:560px;overflow:hidden;text-align:center;perspective:1500px;background:var(--bg);--vh:max(100vh,560px);--zone:clamp(176px,25vh,236px);--mw:min(1360px,100vw - 48px,(var(--vh) - 84px - var(--zone))*1.6);--mh:calc(var(--mw)/1.6)}
@@ -291,11 +291,113 @@ h1 span:nth-child(2) {--i:1} h1 span:nth-child(3) {--i:2} h1 span:nth-child(4) {
 .cap.bare {padding-right:.5em;gap:0}
 .cap.away {opacity:0;transform:translate(-50%,60%) scale(.9);pointer-events:none}
 
+/* ---- the pad ---- The small screen of Sidekick's own (pad.js). All of it in its own points: `--u` is one of them, and says how large it is here. */
+.pad {--pg:#fff;--pi:#1d1d1f;--pq:#6e6e73;--pl:#e2e2e7;--pf:#1d1d1f0d;--po:#d1d1d6;--mk:#8b8dff47;--mr:#8b8dff3d;position:relative;width:calc(var(--pw,440)*var(--u));height:calc(var(--ph,64)*var(--u));font-size:calc(14*var(--u));line-height:calc(20/14);letter-spacing:-.01em;font-weight:480;text-align:left;color:var(--pi);background:var(--pg);border-radius:calc(8*var(--u));overflow:hidden;isolation:isolate;transition:width .5s var(--spring),height .5s var(--spring),background .5s,color .5s}
+.dark .pad {--pg:#1c1c1e;--pi:#f5f5f7;--pq:#a1a1a6;--pl:#3a3a3e;--pf:#ffffff14;--po:#4a4a4f;--mk:#8b8dff61;--mr:#8b8dff57}
+.pad svg {fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.ph {position:relative;z-index:2;display:flex;align-items:center;height:calc(44*var(--u));padding:0 calc(8*var(--u)) 0 calc(16*var(--u))}
+.ph .logo {width:auto;height:calc(14*var(--u));gap:calc(1.36*var(--u));background:none;border-radius:0}
+.ph .logo i,.b-wait .logo i,.b-look .logo i {width:calc(1.94*var(--u));height:37.5%!important;animation:none}
+.ph .logo i:nth-child(even),.b-wait .logo i:nth-child(even),.b-look .logo i:nth-child(even) {height:69.5%!important}
+.ph .logo i:nth-child(3),.b-wait .logo i:nth-child(3),.b-look .logo i:nth-child(3) {height:100%!important}
+.ph b {flex:1;min-width:0;margin:0 calc(8*var(--u)) 0 calc(10*var(--u));font-size:calc(15*var(--u));font-weight:600;letter-spacing:-.014em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph button {position:relative;width:calc(28*var(--u));height:calc(28*var(--u));flex:none;display:grid;place-items:center;border-radius:calc(8*var(--u));color:var(--pq);transition:background .15s,color .15s,transform .15s}
+.ph button:hover:not(:disabled) {background:var(--pf);color:var(--pi)}
+.ph button:active:not(:disabled) {transform:scale(.97)}
+.ph button:disabled {color:var(--po);cursor:default}
+.ph button:focus-visible {outline-offset:-2px}
+.ph svg {width:calc(16*var(--u));height:calc(16*var(--u))}
+.pb {position:absolute;left:0;top:calc(44*var(--u));width:calc(var(--pw,440)*var(--u));padding:0 calc(24*var(--u)) calc(24*var(--u))}
+.b-pic {margin:0 calc(-8*var(--u))}
+.b-pic>svg {display:block;width:100%;height:auto;border-radius:calc(10*var(--u));stroke:none;box-shadow:0 0 0 1px #0000001f}
+.b-pic figcaption {display:flex;justify-content:space-between;gap:calc(8*var(--u));margin:calc(8*var(--u)) calc(8*var(--u)) 0;font-size:calc(12.5*var(--u));line-height:calc(17/12.5);font-weight:400;letter-spacing:-.003em;color:var(--pq)}
+.b-pic :is(a,u) {text-underline-offset:.2em}
+.b-big {font-size:calc(29*var(--u));line-height:calc(36/29);font-weight:620;letter-spacing:-.028em}
+.b-text {margin-top:calc(8*var(--u))}
+.pb>*+table,.pb>*+.b-bars,.pb>table+*,.pb>.b-bars+* {margin-top:calc(16*var(--u))}
+.pb>table:first-child {margin-top:calc(8*var(--u))}
+.pb table {position:relative;isolation:isolate;border-collapse:collapse;border-spacing:0}
+.pb .laid {table-layout:fixed;width:100%}
+.pb :is(th,td) {padding:0;text-align:left;font-weight:inherit;vertical-align:top}
+.pb table:not(.laid) :is(th,td) {white-space:nowrap}
+.pb .n {text-align:right}
+.pb :is(th,td):not(:last-child) {padding-right:calc(16*var(--u))}
+.pb :is(th,td)>span {display:inline-block}
+.pb th {font-size:calc(12.5*var(--u));line-height:calc(17/12.5);font-weight:400;letter-spacing:-.003em;color:var(--pq);padding-bottom:calc(8*var(--u))}
+.pb td {padding-top:calc(8*var(--u));padding-bottom:calc(8*var(--u));box-shadow:inset 0 1px var(--pl);transition:box-shadow .3s}
+.pb tr:last-child td {padding-bottom:0}
+.pb tr[hidden]+tr td {box-shadow:none}
+.pb:not(.later) .best td {font-weight:600}
+.pb:not(.later) :is(.best,.best+tr) td {box-shadow:none}
+/* The marker behind the row that counts: from its left end to the right, as with a pen. */
+.pb td:first-child {position:relative}
+.best td:first-child:before {content:"";position:absolute;z-index:-1;left:calc(-12*var(--u));top:calc(1*var(--u));width:calc((var(--pw,440) - 24)*var(--u));height:calc(34*var(--u));border-radius:calc(8*var(--u));background:var(--mr);clip-path:inset(0 100% 0 0)}
+.pad mark {position:relative;isolation:isolate;display:inline-block;color:inherit;background:none}
+.pad mark:before {content:"";position:absolute;z-index:-1;inset:calc(1*var(--u)) calc(-3*var(--u));border-radius:calc(4*var(--u));background:var(--mk);clip-path:inset(0 100% 0 0)}
+.pad mark.drawn:before,.best.drawn td:first-child:before {animation:mark .3s var(--d) cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes mark {to{clip-path:inset(0)}}
+.pad .ring {position:relative;display:inline-block;white-space:nowrap}
+.pad mark.a {margin-left:calc(2*var(--u))}
+.pad mark.z {margin-right:calc(2*var(--u))}
+.pad .ring.a {margin-left:calc(7*var(--u))}
+.pad .ring.z {margin-right:calc(7*var(--u))}
+.ring svg {position:absolute;z-index:1;inset:0;width:100%;height:100%;overflow:visible;stroke:var(--b2);stroke-width:2;pointer-events:none}
+.ring path {stroke-dasharray:1;stroke-dashoffset:1;opacity:0;animation:draw .45s var(--d) cubic-bezier(.2,.7,.3,1) forwards,seen .01s var(--d) forwards}
+@keyframes seen {to{opacity:1}}
+.b-bars {display:block;width:100%;height:auto}
+.pad .b-bars,.pad .b-bars svg {stroke:none}
+.b-bars rect {fill:color-mix(in srgb,var(--pi) 22%,transparent)}
+.b-bars .top rect {fill:var(--b2)}
+.b-bars text {fill:var(--pq);font-size:12.5px;font-weight:400;letter-spacing:-.003em;text-anchor:middle}
+.b-bars .top text {fill:var(--pi)}
+.b-bars>path {stroke:var(--pl)}
+.b-bars.drawn :is(rect,.v) {animation:grow .4s var(--d) cubic-bezier(.2,.7,.3,1) backwards}
+@keyframes grow {from{transform:translateY(var(--h))}}
+.b-wait {display:grid;place-content:center;justify-items:center;gap:calc(12*var(--u));height:calc(261*var(--u));color:var(--pq)}
+.b-wait p,.b-look p {font-size:calc(12.5*var(--u));line-height:calc(17/12.5);font-weight:400;letter-spacing:-.003em}
+.b-wait .logo {width:auto;height:calc(24*var(--u));gap:calc(2.33*var(--u));background:none}
+.b-wait .logo i {width:calc(3.33*var(--u));animation:wave 1.05s calc(var(--i)*.11s) infinite ease-in-out}
+.b-look {display:flex;align-items:center;gap:calc(11*var(--u));margin-top:calc(16*var(--u));color:var(--pq)}
+.b-look .logo {width:auto;height:calc(12*var(--u));gap:calc(1.17*var(--u));background:none}
+.b-look .logo i {width:calc(1.67*var(--u));animation:wave 1.05s calc(var(--i)*.11s) infinite ease-in-out}
+
+/* On the small PC it stands on the right, above the other windows, and can be taken at its head. */
+.screen {--u:calc(var(--mw)/1088)}
+.w.pad {position:absolute;z-index:800!important;display:block;width:calc(var(--pw,440)*var(--u));height:calc(var(--ph,64)*var(--u));background:var(--pg);border-radius:calc(8*var(--u));transition:left .5s var(--spring),top .5s var(--spring),width .5s var(--spring),height .5s var(--spring),box-shadow .25s,background .5s,color .5s}
+.w.pad.held2 {transition:box-shadow .25s}
+.w.pad .ph {cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
+.w.pad .ph:active {cursor:grabbing}
+
+/* The shop that was meant. */
+.shop {padding:1.6em 1.8em}
+.shop .ttl {font-size:1.5em}
+.shop dl {margin:1.2em 0 0;max-width:22em}
+.shop dl div {display:flex;justify-content:space-between;padding:.7em 0;border-top:1px solid var(--ln)}
+.shop dt {color:var(--mu)}
+.shop dd {margin:0;font-weight:600}
+.shop .by+.by {margin-top:1.2em}
+
+/* ---- its own part of the page ---- What to say on the left, the pad on the right. */
+section.shows {padding-left:var(--side);padding-right:var(--side)}
+.shows .lead {margin-top:var(--s5);max-width:34em}
+.showing {display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:var(--s7);align-items:center;margin-top:var(--after)}
+.wants>li {border-top:1px solid var(--line)}
+.wants>li:last-child {border-bottom:1px solid var(--line)}
+.wants button {display:block;width:100%;min-height:60px;padding:var(--s3) 0;text-align:left;font-size:clamp(18px,1.45vw,21px);font-weight:600;letter-spacing:-.018em;line-height:1.25;color:var(--mut);text-wrap:balance;transition:color .2s,padding .4s var(--spring)}
+.wants button:hover,.wants [aria-pressed=true] {color:var(--ink)}
+.wants button:hover:not([aria-pressed=true]) {padding-left:var(--s2)}
+.wants button:focus-visible {outline-offset:0}
+.wants .then {min-height:44px;padding-top:0;padding-left:var(--s5)!important}
+.stand {position:relative;display:grid;place-items:center;height:640px;padding-bottom:var(--s8);border-radius:var(--r4);background:var(--soft);overflow:hidden;container-type:inline-size}
+.stand .pad {--u:min(1.4px,100cqw/480);box-shadow:0 24px 48px -24px #0000004d,0 0 0 .5px #00000024}
+.stand .pill {position:absolute;z-index:3;left:50%;bottom:var(--s5);transform:translateX(-50%);max-width:calc(100% - var(--s5));overflow:hidden}
+.stand .pad[hidden] {display:block!important;visibility:hidden}
+
 /* What to say: on both sides of the key. */
 .try {position:absolute;z-index:6;left:50%;bottom:0;width:var(--mw);margin-left:calc(var(--mw)/-2);height:calc(var(--vh) - 68px - var(--mh));display:grid;grid-template:1fr 38px/minmax(0,1fr) var(--ks,170px) minmax(0,1fr);gap:0 var(--s5);align-items:center;opacity:0;visibility:hidden;color:#a1a1a6}
 .chips {display:grid;gap:6px;justify-items:end}
 .chips+.mid+.chips {justify-items:start}
-.chip {height:36px;padding:0 var(--s4);border-radius:var(--round);background:#1c1c1f;color:#a1a1a6;font-size:15px;font-weight:500;letter-spacing:-.012em;white-space:nowrap;transition:background .15s,color .15s,box-shadow .2s,transform .2s var(--out)}
+.chip {max-width:100%;overflow:hidden;text-overflow:ellipsis;height:36px;padding:0 var(--s4);border-radius:var(--round);background:#1c1c1f;color:#a1a1a6;font-size:15px;font-weight:500;letter-spacing:-.012em;white-space:nowrap;transition:background .15s,color .15s,box-shadow .2s,transform .2s var(--out)}
 .chip:hover {background:#2a2a2e;color:#f5f5f7}
 .chip:active {transform:scale(.97)}
 .chip[aria-current] {color:#f5f5f7;box-shadow:inset 0 0 0 1.5px #f5f5f7}
@@ -639,7 +741,7 @@ footer a:hover {text-decoration:underline}
  #pill {font-size:18px}
  .act {top:15svh}
  .pin {--mw:calc(100vw - 28px);--mh:min(var(--mw)*1.04,var(--vh) - 68px - 300px);--ks:112px}
- .screen {font-size:calc(var(--mw)/34);border-radius:14px}
+ .screen {font-size:calc(var(--mw)/34);border-radius:14px;--u:calc(var(--mw)/500)}
  .cap {font-size:1.14em;bottom:13%}
  .jobs {width:62%}
  .try {display:flex;flex-direction:column;align-items:stretch;width:100vw;margin-left:-50vw;height:auto;bottom:var(--s4)}
@@ -647,10 +749,15 @@ footer a:hover {text-decoration:underline}
  .chips,.chips+.mid+.chips {display:flex;gap:var(--s2);overflow-x:auto;padding:0 var(--s4);scrollbar-width:none;justify-items:initial}
  .chips::-webkit-scrollbar {display:none}
  .chips+.mid+.chips {margin-top:var(--s2)}
- .chip {height:40px;flex:none}
+ .chip {height:40px;flex:none;max-width:none}
  .chat .wb {grid-template-columns:30% 1fr}
  .next li:nth-child(n+2),.files li:nth-child(n+5) {display:none}
  .lanes li {grid-template-columns:1fr;grid-template-areas:"when" "say" "track" "note";gap:var(--s2)}
+ .showing {grid-template-columns:1fr;gap:var(--s5)}
+ .stand {height:clamp(440px,124vw,640px)}
+ .stand .pill {font-size:16px}
+ .wants button {min-height:52px;padding:var(--s2) 0}
+ .wants .then {padding-top:0}
  .tv {aspect-ratio:4/6.5}
  .tv .scene {width:326%;width:max(100cqw,200cqh)}
  .tv .pill {top:var(--s4);left:var(--s4);right:var(--s4);transform:none;width:auto;max-width:none;font-size:15px;white-space:normal;border-radius:24px;line-height:1.3}
@@ -693,6 +800,10 @@ footer a:hover {text-decoration:underline}
 @media(min-width:861px) and (max-height:740px) {
  .chips {gap:5px}
  .chip {height:31px;font-size:14px}
+}
+/* A phone: its words stay as large as words, and the pad gets narrower instead. */
+@media(max-width:599px) {
+ .stand .pad {--u:calc(100cqw/350)}
 }
 /* A tablet: the phone's order of things, but not a phone's proportions. */
 @media(min-width:600px) and (max-width:860px) {
