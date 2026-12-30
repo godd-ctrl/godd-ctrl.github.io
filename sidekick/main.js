@@ -1,31 +1,30 @@
 "use strict";
+/* The film at the top: the key, the three words, and the desk with a small PC that does what is said. Everything further down is in page.js. */
 const DOWNLOAD = "";                                         // the one place for the address of the installer. Empty: not out yet
 const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [...e.querySelectorAll(q)];
-const root = document.documentElement, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wait = ms => new Promise(r => setTimeout(r, ms));
-root.classList.add("js");
+const root = document.documentElement, clamp = Move.clamp, wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* On a phone nobody can install it: the button sends the link to where the PC is. */
 const phone = matchMedia("(pointer:coarse) and (max-width:860px)").matches;
 function toast(text) { const t = $("#toast"); t.textContent = text; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3200); }
 $$("[data-download]").forEach(a => {
-  if (phone) a.textContent = a.classList.contains("small") ? "Send to my PC" : "Send the link to my PC"; else if (DOWNLOAD) a.href = DOWNLOAD;
+  const say = document.createElement("span"), label = phone ? a.classList.contains("small") ? "Send to my PC" : "Send the link to my PC" : a.textContent; say.textContent = label; a.replaceChildren(say);
+  if (!phone && DOWNLOAD) a.href = DOWNLOAD;
+  const tell = text => { Move.caption(a, say, text); clearTimeout(a.back); a.back = setTimeout(() => { Move.caption(a, say, label); a.back = setTimeout(() => { a.style.width = ""; }, 900); }, 2400); };       // the button itself says what has happened
   a.addEventListener("click", async e => {
     if (!phone && DOWNLOAD) return;
     e.preventDefault();
-    if (!phone) return toast("It’s not out yet. Very soon.");
+    if (!phone) return tell("Very soon.");
     const url = location.href.split(/[?#]/)[0];
     try { if (navigator.share) await navigator.share({title: "Sidekick", text: "Use your PC without a mouse or keyboard.", url}); else { await navigator.clipboard.writeText(url); toast("Link copied. Open it on your PC."); } } catch {}
   });
 });
 
-/* Whoever has asked Windows for less motion gets a quiet page, and a button to change that here. */
-const less = matchMedia("(prefers-reduced-motion: reduce)");
-const kept = {get() { try { return localStorage.getItem("motion"); } catch { return null; } }, set(v) { try { localStorage.setItem("motion", v); } catch {} }};
-const asked = new URLSearchParams(location.search).get("motion"); if (asked === "on" || asked === "off") kept.set(asked);
-let calm = false;
-function settle() { calm = kept.get() === "off"; root.classList.toggle("calm", calm); $("#move").hidden = !less.matches && !calm; $("#move").textContent = calm ? "Turn animations on" : "Turn animations off"; }
-$("#move").onclick = () => { kept.set(calm ? "on" : "off"); settle(); measure(); at = -1; wake(); evening(0); };
-less.addEventListener("change", settle); settle();
+/* first.js has looked whether this visitor wants movement. Here it can be changed. */
+let calm = Motion.quiet();
+function settle() { calm = Motion.quiet(); root.classList.toggle("calm", calm); $("#move").hidden = !Motion.less.matches && !calm; $("#move").textContent = calm ? "Turn animations on" : "Turn animations off"; }
+$("#move").onclick = () => { Motion.set(calm ? "on" : "off"); settle(); measure(); at = -1; wake(); };
+Motion.less.addEventListener("change", settle); settle();
 
 /* ---- the key ---- */
 const pin = $("#pin"), button = $("#key"), canvas = $("#canvas"), key = makeKey(canvas), screen = $("#screen"), tryit = $("#try");
@@ -169,12 +168,7 @@ addEventListener("scroll", () => { bar(); wake(); }, {passive: true});
 
 /* ---- the caption under the key, before there is a screen ---- */
 const pill = $("#pill"), words = $("#words");
-function caption(text, state = "rest") {
-  const before = pill.offsetWidth;
-  words.textContent = text; pill.className = "pill is-" + state;
-  pill.style.width = "auto"; const after = pill.offsetWidth + 2;
-  pill.style.width = before + "px"; void pill.offsetWidth; pill.style.width = after + "px";
-}
+function caption(text, state = "rest") { pill.className = "pill is-" + state; Move.caption(pill, words, text, state === "hear"); }
 
 /* A little tune of our own, only when somebody asks for it. */
 const tune = {
@@ -220,7 +214,7 @@ for (const [i, id] of pc.chips.entries()) {
 function hints() {
   const next = pc.next();
   $$(".chip").forEach(c => { c.textContent = `“${pc.label(c.dataset.id)}”`; if (c.dataset.id === next) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current"); });
-  hint.textContent = ear ? "Hold the key and talk" : `Hold the key to say “${pc.label(next)}”`;
+  Move.words(hint, ear ? "Hold the key and talk" : `Hold the key to say “${pc.label(next)}”`);
 }
 let invite;
 function later() { clearTimeout(invite); invite = setTimeout(() => { if (!held && front()) caption(ear ? "Hold the key and talk" : `Hold for “${pc.label(pc.next())}”`); }, 4200); }
@@ -246,7 +240,7 @@ async function release() {
 }
 /* What was said is done on the screen. From the top of the page the visitor is taken there first. */
 async function act(id, spoken) {
-  if (front()) { begun = true; caption(spoken ? `“${spoken}”` : words.textContent, "think"); await leap(); caption("Hold the key"); later(); }
+  if (front()) { begun = true; caption(spoken ? `“${spoken}”` : Move.text(words), "think"); await leap(); caption("Hold the key"); later(); }
   if (id) pc.play(id); else if (spoken) pc.cant(); else pc.unheard();
 }
 function cancel() {                                           // the finger wanted to scroll, not to talk
@@ -287,133 +281,9 @@ if (Ear) {
   };
 }
 
-/* ---- further down ---- */
-/* Three speeds: each line fills as long as the thing takes. */
-const lanes = $$("#lanes li");
-lanes.forEach(li => $(".track i", li).addEventListener("animationend", () => li.classList.add("there")));
-new IntersectionObserver(([e]) => lanes.forEach((li, i) => { li.classList.remove("run", "there"); if (e.isIntersecting) setTimeout(() => li.classList.add("run"), calm ? 0 : 250 + i * 350); }), {threshold: .6}).observe($("#lanes"));
-
-/* They ask for an app, watch a film, and two hours later it is there. The evening can be dragged through. */
-const tv = $("#tv"), range = $("#tvtime");
-const BEGINS = [0, .12, .34, .68, .96], LINES = [[0, "“Build me an app for my reminders.”", "hear"], [.035, "On it. WHO is building it. Enjoy the film.", "done"], [.13, ""], [.36, "WHO asks: should a reminder make a sound?", "ask"], [.43, "“Yes, a soft one.”", "hear"], [.48, ""], [.96, "Your reminders app is ready. Want to see it?", "done"]];
-let who = "Claude", playing = 0, was = 0;
-function evening(t) {
-  was = t; range.value = Math.round(t * 1000); tv.style.setProperty("--t", t.toFixed(4)); range.style.setProperty("--p", (t * 100).toFixed(2) + "%");
-  const m = Math.round(20 * 60 + 14 + t * 137), time = `${m / 60 | 0}:${String(m % 60).padStart(2, "0")}`; $("#tvclock").textContent = time; range.setAttribute("aria-valuetext", time);
-  let now = 0; BEGINS.forEach((b, i) => { if (t >= b) now = i; });
-  $$("#tvsteps li").forEach((li, i) => { li.className = i < now || t >= .96 ? "done" : i === now ? "now" : ""; });
-  let line = LINES[0]; for (const l of LINES) if (t >= l[0]) line = l;
-  tv.classList.toggle("quiet", !line[1]);
-  if (line[1]) { $("#tvwords").textContent = line[1].replace("WHO", who); $(".pill", tv).className = "pill is-" + line[2]; }
-  tv.classList.toggle("ready", t >= .975); $("#tvwho").textContent = t >= .96 ? `${who} has finished` : `${who} is on it`;
-}
-function evenings(from = 0) {
-  const me = ++playing, began = performance.now(), time = 16000 * (1 - from);
-  requestAnimationFrame(function f(t) { if (me !== playing) return; const m = clamp((t - began) / time, 0, 1); evening(from + (1 - from) * m); if (m < 1) requestAnimationFrame(f); });
-}
-range.addEventListener("input", () => { playing++; evening(range.value / 1000); });
-$("#tvagain").onclick = () => calm ? evening(0) : evenings(0);
-new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); if (!calm) evenings(0); } }, {threshold: .5}).observe(tv);
-const whos = $$("#who button");
-whos.forEach(b => { b.onclick = () => { whos.forEach(x => x.setAttribute("aria-pressed", x === b)); who = b.firstChild.textContent.trim(); pc.who(who); evening(was); }; });
-evening(0);
-
-/* Things to say: three rows that drift, and each says what happens. */
-const says = $("#says"), lines = $$("#says > li"), does = $("#saydoes"), kinds = $$("#kinds button");
-let lit = null, wallx = 0, way = 1, hover = false, drifting = false, before = 0;
-lines.forEach(li => li.insertAdjacentHTML("beforeend", `<span class="vh">: ${li.dataset.does}</span>`));
-function lay(kind) {
-  const show = lines.filter(li => !kind || li.dataset.k === kind), n = show.length > 12 ? 3 : show.length > 5 ? 2 : 1;
-  says.replaceChildren(); says.classList.add("drift");
-  const rows = Array.from({length: n}, () => { const r = document.createElement("li"), u = document.createElement("ul"); r.className = "r"; r.setAttribute("role", "presentation"); r.append(u); says.append(r); return u; });
-  show.forEach((li, i) => rows[i % n].append(li)); wallx = says.scrollLeft = 0; way = 1;
-}
-function point(li) { if (li === lit) return; lit?.classList.remove("on"); lit = li; li.classList.add("on"); does.textContent = li.dataset.does; }
-says.addEventListener("pointerover", e => { const li = e.target.closest("li[data-does]"); if (li) point(li); });
-says.addEventListener("click", e => { const li = e.target.closest("li[data-does]"); if (li) point(li); });
-says.addEventListener("pointerenter", e => { hover = e.pointerType === "mouse"; }); says.addEventListener("pointerleave", () => { hover = false; });
-says.addEventListener("scroll", () => { if (Math.abs(says.scrollLeft - wallx) > 2) wallx = says.scrollLeft; }, {passive: true});
-says.addEventListener("touchstart", () => { drifting = false; }, {passive: true});
-kinds.forEach(b => { b.onclick = () => { kinds.forEach(x => x.setAttribute("aria-pressed", x === b)); lay(b.dataset.k); }; });
-function drift(t) {
-  if (!drifting) return;
-  const dt = Math.min(50, t - before), most = says.scrollWidth - says.clientWidth; before = t;
-  if (!hover && !calm && most > 4) { wallx += way * dt * .03; if (wallx >= most) { wallx = most; way = -1; } else if (wallx <= 0) { wallx = 0; way = 1; } says.scrollLeft = wallx; }
-  requestAnimationFrame(drift);
-}
-new IntersectionObserver(([e]) => { const on = e.isIntersecting; if (on && !drifting) { drifting = true; before = performance.now(); requestAnimationFrame(drift); } else if (!on) drifting = false; }).observe(says);
-lay("");
-
-/* Its name is theirs: whatever they type, the page says from then on. */
-const NAME = /[^\p{L}\p{N} '’-]/gu;
-$("#name").addEventListener("input", e => { const n = e.target.value.replace(NAME, "").trim().slice(0, 12) || "Sidekick"; $$("[data-n]").forEach(x => { x.textContent = n; }); pc.name(n); level5(shown); });
-const looks = $$("#looks button");
-looks.forEach(b => { b.onclick = () => { looks.forEach(x => x.setAttribute("aria-pressed", x === b)); $("#over").dataset.look = b.textContent.toLowerCase(); }; });
-
-/* The real window, page by page. */
-const shot = $("#shot"), picks = $$("#shots .pick button");
-picks.forEach(b => { b.onclick = () => {
-  picks.forEach(x => x.setAttribute("aria-pressed", x === b)); shot.classList.add("out");
-  const next = new Image(); next.onload = next.onerror = () => { shot.src = next.src; shot.alt = `The Sidekick window, page ${b.textContent}`; $("#shotsays").textContent = b.dataset.says; shot.classList.remove("out"); };
-  next.src = `app-${b.dataset.shot}.png`;
-}; });
-
-/* The tutorial: a bar for each level, and what is said in it. */
-const LEVELS = [["First words", ["“Open Notepad.”", "“Write a shopping list: milk, eggs and coffee.”", "“What’s this?”", "“Set a timer for one minute.”"]],
-  ["Make it yours", ["“I’ll call you NAME.”", "“Remember I like tea.”", "“Save this as NAME start.”", "“NAME start.”"]],
-  ["Your whole PC", ["“Open YouTube on the left and Notepad on the right.”", "“Turn on dark mode.”", "“Find the last thing I downloaded.”", "“Get me Spotify.”"]],
-  ["Errands", ["“What’s in the news today?”", "“Find a train from Leeds to London tomorrow, in the background.”", "“Find an umbrella under £15 and put it in my basket.”"]],
-  ["Your team", ["“Get me T3 Code.”", "Sign in to the AI you use: Claude, ChatGPT or Gemini. No paid plan needed.", "“Make me a page that counts down to my birthday.”", "“How’s it going?”"]]];
-const bars = $$("#game .bars button");
-let shown = 0;
-function level5(k) {
-  shown = k; const [title, steps] = LEVELS[k], n = $("#name").value.replace(NAME, "").trim().slice(0, 12) || "Buddy";
-  bars.forEach((b, i) => { b.setAttribute("aria-pressed", i === k); b.classList.toggle("lit", i <= k); });
-  $("#levelname").textContent = title; $("#levelno").textContent = k === 4 ? "Level 5 of 5. All five bars lit." : `Level ${k + 1} of 5`;
-  $("#levelsteps").replaceChildren(...steps.map(t => Object.assign(document.createElement("li"), {textContent: t.replace("NAME", n)})));
-}
-bars.forEach((b, i) => { b.onclick = () => level5(i); });
-new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); level5(0); } }, {threshold: .5}).observe($("#game"));
-
-const ask = $("#ask"), verdict = (a, b) => { $("#verdict").textContent = a; $("#verdict2").textContent = b; ask.classList.add("turned"); setTimeout(() => $("#again").focus({preventScroll: true}), 340); };
-$("[data-yes]", ask).onclick = () => verdict("Paid once.", "Never twice, even if you say it again.");
-$("[data-no]", ask).onclick = () => verdict("Left alone.", "Nothing was paid, and it won’t try another way.");
-$("#again").onclick = () => { ask.classList.remove("turned"); setTimeout(() => $("[data-no]", ask).focus({preventScroll: true}), 340); };
-
-/* It wakes when it is held: with the mouse on it, a finger, or the key itself. */
-const deaf = $("#deaf"), hear = on => deaf.classList.toggle("up", on && !calm);
-deaf.addEventListener("pointerenter", () => hear(true)); ["pointerleave", "pointerup", "pointercancel"].forEach(n => deaf.addEventListener(n, e => { if (n === "pointerleave" || e.pointerType !== "mouse") hear(false); }));
-addEventListener("keydown", e => { if (e.code === "ControlRight") hear(true); }); addEventListener("keyup", e => { if (e.code === "ControlRight") hear(false); });
-const come = new IntersectionObserver(l => l.forEach(e => { if (!e.isIntersecting) return; come.unobserve(deaf); setTimeout(() => hear(true), 500); setTimeout(() => { if (!deaf.matches(":hover")) hear(false); }, 2300); }), {threshold: .25});
-come.observe(deaf);
-
-/* What it has learned can be deleted. Here it comes back. */
-$$("#learned button").forEach(b => { b.onclick = async () => {
-  const li = b.parentElement; li.classList.add("off"); await wait(calm ? 0 : 280); li.hidden = true;
-  if ($$("#learned li:not([hidden])").length) return;
-  await wait(1800); $$("#learned li").forEach(e => { e.hidden = false; }); await wait(30); $$("#learned li").forEach(e => e.classList.remove("off"));
-}; });
-
-/* The five bars at the end can be played like keys. */
-const piano = $("#piano"), P = $$("i", piano).map((el, i) => ({el, i, x: 0, v: 0, g: 0}));
-let strumming = false, mx = -1, then = 0;
-const low = i => [.3, .52, .74, .52, .3][i];
-P.forEach(p => { p.x = p.g = low(p.i); p.el.style.setProperty("--h", p.x); });
-function run(t) {
-  const dt = clamp((t - then) / 1000, .001, .03); then = t; let busy = 0;
-  for (const p of P) {
-    p.g = mx < 0 ? low(p.i) : clamp(low(p.i) * .55 + .72 * Math.exp(-((mx * 5 - .5 - p.i) ** 2) / .7), .1, .98);
-    if (calm) { p.x = p.g; p.v = 0; } else { p.v += (190 * (p.g - p.x) - 13 * p.v) * dt; p.x += p.v * dt; }
-    busy += Math.abs(p.g - p.x) + Math.abs(p.v) * .05; p.el.style.setProperty("--h", clamp(p.x, .04, 1).toFixed(4));
-  }
-  if (busy > .002) requestAnimationFrame(run); else strumming = false;
-}
-const strum = x => { mx = x; if (!strumming) { strumming = true; then = performance.now(); requestAnimationFrame(run); } };
-piano.addEventListener("pointermove", e => strum(e.clientX / innerWidth)); piano.addEventListener("pointerleave", () => strum(-1));
-
 /* The key lands. */
 function land() { if (!calm && scrollY < 40) { s.lift = 2.1; s.ty = 2.4; s.tx = 1.05; s.h = [.02, .02, .02, .02, .02]; v.lift = -1; } }
 measure(); hints(); learn(performance.now());
 wake(); bar(); caption("Hold the key"); later();
 document.fonts?.load("500 20px Inter").then(() => { if (up) key.print(); }).catch(() => {});
-document.fonts?.ready.then(() => { measure(); at = -1; wake(); if (!held) caption(words.textContent, pill.className.replace("pill is-", "")); });
+document.fonts?.ready.then(() => { measure(); at = -1; wake(); if (!held) Move.caption(pill, words, Move.text(words)); });

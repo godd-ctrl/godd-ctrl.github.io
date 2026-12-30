@@ -8,7 +8,11 @@
  --bg:#fff;--soft:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mut:#6e6e73;--line:#d2d2d7;
  --float:0 40px 80px -24px #15162a47,0 8px 24px -6px #15162a1f,0 0 0 .5px #15162a24;
  --lift:0 40px 80px -32px #1d1d1f59,0 12px 28px -12px #1d1d1f33,0 0 0 .5px #1d1d1f2b;
- --pop:cubic-bezier(.2,1.35,.35,1);--out:cubic-bezier(.22,.8,.2,1);color-scheme:light}
+ --pop:cubic-bezier(.2,1.35,.35,1);--spring:cubic-bezier(.2,1,.3,1);--out:cubic-bezier(.22,.8,.2,1);color-scheme:light}
+/* Real springs, where the browser knows them. `--spring` for whatever changes its place, `--pop` for small things that may go a little too far; both want about .5 to .65 s. */
+@supports(transition-timing-function:linear(0,1)) {:root {
+ --spring:linear(0,.038,.129,.246,.37,.49,.6,.695,.775,.839,.89,.929,.958,.978,.992,1.002,1.007,1.01,1.011,1.011,1.01,1.009,1.007,1.006,1.005,1.004,1);
+ --pop:linear(0,.057,.193,.362,.534,.689,.817,.916,.985,1.029,1.054,1.063,1.062,1.055,1.044,1.033,1.023,1.014,1.007,1.002,.999,.997,.996,.996,.996,.997,1)}}
 .night {--bg:#000;--soft:#0c0c0e;--card:#1c1c1f;--ink:#f5f5f7;--mut:#a1a1a6;--line:#38383d;--float:0 40px 80px -24px #000,0 0 0 .5px #ffffff2e;color-scheme:dark}
 /* The five bars are the only colour. The main button is black, and white where it is dark. */
 .night,.dark,.safe,.close {--brand:#f5f5f7;--hover:#fff;--on:#1d1d1f}

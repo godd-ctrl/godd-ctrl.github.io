@@ -11,18 +11,24 @@
 <meta property="og:description" content="You only need one key. Hold it, say what you want, let go. Done.">
 <meta property="og:image" content="preview.png">
 <link rel="icon" href="icon.png">
+<script src="first.js"></script>
 <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="design.css">
 <link rel="stylesheet" href="main.css">
+<link rel="stylesheet" href="window.css">
+<script src="motion.js" defer></script>
 <script src="key.js" defer></script>
 <script src="desk.js" defer></script>
+<script src="window.js" defer></script>
 <script src="main.js" defer></script>
+<script src="page.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#speeds">Skip to content</a>
 <header id="bar">
-  <a class="brand" href="#top" aria-label="Sidekick, to the top"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Sidekick</a>
-  <nav><a href="#film" data-leap>Try it</a><a href="#crew">Your AIs</a><a href="#safe">Safety</a><a href="#price">Price</a><a href="#questions">Questions</a></nav>
+  <a class="brand" href="#top" aria-label="Sidekick, to the top"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="mark">Sidekick</span></a>
+  <span class="carry"><button type="button" class="cta small" id="carry" hidden>Show me</button><span class="vh" id="carrysays" role="status"></span></span>
+  <nav id="nav"><a href="#film" data-leap>Try it</a><a href="#crew">Your AIs</a><a href="#safe">Safety</a><a href="#price">Price</a><a href="#questions">Questions</a></nav>
   <a class="cta small" data-download href="#">Download</a>
 </header>
 
@@ -31,7 +37,7 @@
     <div class="pin" id="pin">
       <div class="dim" id="dim" aria-hidden="true"></div>
       <div class="open" id="open">
-        <h1>Use your PC without a mouse or keyboard. <em>Literally.</em></h1>
+        <h1><span>Use</span> <span>your</span> <span>PC</span> <span>without</span> <span>a</span> <span>mouse</span> <span>or</span> <span>keyboard.</span> <em>Literally.</em></h1>
         <p class="sub">You only need one key. Hold it, say what you want, let go. Done.</p>
         <p class="go"><a class="cta" data-download href="#">Download for Windows</a><span>25 requests free. No card, no sign-up.</span></p>
       </div>
@@ -53,7 +59,7 @@
           </span>
           <span class="tray"><span class="logo"><i></i><i></i><i></i><i></i><i></i></span><b id="clock">20:14</b></span>
         </div>
-        <div class="pill cap is-rest" id="cap"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="capwords" role="status" aria-live="polite">Hold the key</span><span id="capanswer" hidden><button type="button" data-no>No</button><button type="button" data-yes>Yes</button></span></div>
+        <div class="pill cap is-rest" id="cap"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="capwords" aria-hidden="true">Hold the key</span><span class="vh" id="capsays" role="status"></span><span id="capanswer" hidden><button type="button" data-no>No</button><button type="button" data-yes>Yes</button></span></div>
       </div>
 
       <canvas id="canvas" aria-hidden="true"></canvas>
@@ -77,9 +83,9 @@
   <section class="speeds" id="speeds">
     <h2>Small things happen at once. Big things happen while you carry on.</h2>
     <ol class="lanes" id="lanes">
-      <li><span class="when">At once</span><b>“Next tab.”</b><span class="track" aria-hidden="true"><i></i></span><em>Done before you’ve let go.</em></li>
-      <li><span class="when">In a moment</span><b>“Text Mum I’m running late.”</b><span class="track" aria-hidden="true"><i></i></span><em>A second or two.</em></li>
-      <li><span class="when">In the background</span><b>“Build me an app for my reminders.”</b><span class="track" aria-hidden="true"><i></i></span><em>A couple of hours. You don’t wait for it.</em></li>
+      <li><span class="when">At once</span><button type="button" class="line">“Next tab.”</button><span class="track" aria-hidden="true"><i></i></span><em><b>0.2 s</b>Done before you’ve let go.</em></li>
+      <li><span class="when">In a moment</span><button type="button" class="line">“Text Mum I’m running late.”</button><span class="track" aria-hidden="true"><i></i></span><em><b>1.9 s</b>Shown to you before it goes.</em></li>
+      <li id="errand"><span class="when">In the background</span><button type="button" class="line">“Find me a cheap train to Leeds.”</button><span class="track" aria-hidden="true"><i></i></span><em><span id="errandsays">A minute or two. Read on, it comes along.</span></em></li>
     </ol>
   </section>
 
@@ -88,27 +94,20 @@
     <p class="lead">Sidekick hands the big jobs to the AIs you already pay for, keeps an eye on them and tells you when they’re done. No subscription? It shows you the free ones.</p>
     <div class="who" id="who" role="group" aria-label="Who does the work"><span>Who does the work</span><button type="button" aria-pressed="true">Claude</button><button type="button" aria-pressed="false">Codex</button><button type="button" aria-pressed="false">Gemini</button><button type="button" aria-pressed="false">DeepSeek <small>free</small></button></div>
     <div class="tv" id="tv" role="group" aria-label="An evening. At 20:14 you ask for a reminders app and go back to your film. At 22:31 the app is ready.">
-      <svg class="scene" viewBox="0 0 1200 630" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0c10"/><stop offset=".75" stop-color="#23262f"/></linearGradient><mask id="holes"><rect width="1200" height="630" fill="#fff"/><g fill="#000"><path d="M-30 640V505a33 33 0 0 1 66 0v135z"/><path d="M54 640V505a33 33 0 0 1 66 0v135z"/><path d="M138 640V505a33 33 0 0 1 66 0v135z"/><path d="M222 640V505a33 33 0 0 1 66 0v135z"/><path d="M306 640V505a33 33 0 0 1 66 0v135z"/><path d="M390 640V505a33 33 0 0 1 66 0v135z"/><path d="M474 640V505a33 33 0 0 1 66 0v135z"/><path d="M558 640V505a33 33 0 0 1 66 0v135z"/><path d="M642 640V505a33 33 0 0 1 66 0v135z"/><path d="M726 640V505a33 33 0 0 1 66 0v135z"/><path d="M810 640V505a33 33 0 0 1 66 0v135z"/><path d="M894 640V505a33 33 0 0 1 66 0v135z"/><path d="M978 640V505a33 33 0 0 1 66 0v135z"/><path d="M1062 640V505a33 33 0 0 1 66 0v135z"/><path d="M1146 640V505a33 33 0 0 1 66 0v135z"/></g></mask></defs>
-        <rect width="1200" height="630" fill="url(#dusk)"/><g fill="#fff"><circle cx="673" cy="85" r="1.3" opacity="0.35"/><circle cx="158" cy="282" r="0.8" opacity="0.7"/><circle cx="128" cy="267" r="1" opacity="0.35"/><circle cx="186" cy="230" r="1.3" opacity="0.35"/><circle cx="502" cy="54" r="1.7" opacity="0.9"/><circle cx="131" cy="297" r="0.8" opacity="0.5"/><circle cx="136" cy="211" r="0.8" opacity="0.5"/><circle cx="105" cy="293" r="1" opacity="0.7"/><circle cx="868" cy="81" r="1.7" opacity="0.35"/><circle cx="1179" cy="165" r="1.7" opacity="0.5"/><circle cx="221" cy="300" r="1" opacity="0.7"/><circle cx="209" cy="288" r="0.8" opacity="0.35"/><circle cx="431" cy="262" r="1.7" opacity="0.9"/><circle cx="653" cy="246" r="1.7" opacity="0.9"/><circle cx="750" cy="161" r="1" opacity="0.5"/><circle cx="509" cy="49" r="1.7" opacity="0.7"/><circle cx="1085" cy="261" r="1" opacity="0.9"/><circle cx="599" cy="45" r="0.8" opacity="0.9"/><circle cx="347" cy="183" r="1" opacity="0.9"/><circle cx="873" cy="28" r="0.8" opacity="0.7"/><circle cx="706" cy="187" r="1.7" opacity="0.9"/><circle cx="944" cy="43" r="0.8" opacity="0.7"/><circle cx="980" cy="41" r="0.8" opacity="0.7"/><circle cx="922" cy="153" r="1.3" opacity="0.7"/><circle cx="56" cy="244" r="1" opacity="0.5"/><circle cx="249" cy="260" r="0.8" opacity="0.5"/><circle cx="598" cy="74" r="1" opacity="0.9"/><circle cx="810" cy="262" r="0.8" opacity="0.5"/><circle cx="929" cy="213" r="1.7" opacity="0.7"/><circle cx="290" cy="228" r="1.7" opacity="0.7"/><circle cx="860" cy="191" r="1.3" opacity="0.5"/><circle cx="319" cy="50" r="1" opacity="0.5"/><circle cx="485" cy="127" r="0.8" opacity="0.9"/><circle cx="383" cy="142" r="1" opacity="0.35"/><circle cx="308" cy="222" r="1.7" opacity="0.7"/><circle cx="1169" cy="171" r="1" opacity="0.35"/><circle cx="945" cy="294" r="1.3" opacity="0.9"/><circle cx="827" cy="209" r="0.8" opacity="0.9"/><circle cx="830" cy="39" r="1" opacity="0.35"/><circle cx="437" cy="233" r="1" opacity="0.35"/><circle cx="706" cy="34" r="0.8" opacity="0.35"/><circle cx="1170" cy="85" r="1.7" opacity="0.35"/><circle cx="754" cy="21" r="0.8" opacity="0.5"/><circle cx="780" cy="84" r="1" opacity="0.7"/><circle cx="755" cy="250" r="0.8" opacity="0.35"/><circle cx="1009" cy="246" r="1.3" opacity="0.9"/></g>
-        <g class="moon"><circle cx="330" cy="176" r="58" fill="#f1f0ea"/><g fill="#dddcd6"><circle cx="312" cy="160" r="11"/><circle cx="346" cy="192" r="15"/><circle cx="350" cy="150" r="6"/><circle cx="310" cy="198" r="5"/></g></g>
-        <path fill="#191b21" d="M0 432 96 352l58 40 118-112 74 78 62-44 104 92 98-66 88 58 120-126 92 108 86-58 104 84 100-60v388H0z"/>
-        <path fill="#2b2e37" d="m272 280-40 38 26-6 14 12 18-14 20 10zM818 272l-38 40 24-5 16 13 14-16 22 9z"/>
-        <path fill="#14161b" d="M0 470c130-34 250-20 380-34s260 30 400 12 280-32 420-8v190H0z"/><g fill="#14161b"><path d="M477 470l13 -39l13 39z"/><path d="M257 470l11 -41l11 41z"/><path d="M960 470l14 -40l14 40z"/><path d="M124 470l13 -22l13 22z"/><path d="M950 470l11 -39l11 39z"/><path d="M469 470l10 -44l10 44z"/><path d="M953 470l13 -39l13 39z"/><path d="M965 470l12 -42l12 42z"/><path d="M298 470l10 -42l10 42z"/><path d="M300 470l15 -38l15 38z"/><path d="M788 470l14 -22l14 22z"/><path d="M121 470l10 -40l10 40z"/><path d="M77 470l11 -22l11 22z"/><path d="M541 470l12 -41l12 41z"/><path d="M783 470l14 -35l14 35z"/><path d="M798 470l14 -40l14 40z"/><path d="M900 470l10 -33l10 33z"/><path d="M189 470l9 -26l9 26z"/><path d="M1003 470l10 -30l10 30z"/><path d="M883 470l15 -42l15 42z"/><path d="M606 470l12 -38l12 38z"/><path d="M780 470l13 -33l13 33z"/><path d="M1083 470l13 -35l13 35z"/><path d="M1186 470l10 -32l10 32z"/><path d="M48 470l15 -30l15 30z"/><path d="M324 470l14 -32l14 32z"/><path d="M1099 470l13 -40l13 40z"/><path d="M203 470l14 -42l14 42z"/><path d="M422 470l14 -40l14 40z"/><path d="M536 470l11 -25l11 25z"/><path d="M119 470l12 -42l12 42z"/><path d="M980 470l9 -33l9 33z"/><path d="M126 470l12 -26l12 26z"/><path d="M31 470l11 -35l11 35z"/><path d="M840 470l15 -25l15 25z"/><path d="M80 470l13 -41l13 41z"/><path d="M82 470l12 -44l12 44z"/><path d="M1190 470l11 -39l11 39z"/><path d="M561 470l13 -29l13 29z"/><path d="M63 470l11 -22l11 22z"/><path d="M147 470l9 -41l9 41z"/><path d="M1086 470l9 -28l9 28z"/><path d="M825 470l11 -41l11 41z"/><path d="M529 470l10 -44l10 44z"/><path d="M76 470l15 -32l15 32z"/><path d="M632 470l11 -26l11 26z"/></g>
-        <g class="train"><path d="M0 433a5 5 0 0 1 5-5h118a5 5 0 0 1 5 5v22h-128z" fill="#44464f"/><rect x="11" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="30" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="49" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="68" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="87" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="106" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><path d="M130 433a5 5 0 0 1 5-5h118a5 5 0 0 1 5 5v22h-128z" fill="#44464f"/><rect x="141" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="160" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="179" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="198" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="217" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="236" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><path d="M260 433a5 5 0 0 1 5-5h118a5 5 0 0 1 5 5v22h-128z" fill="#44464f"/><rect x="271" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="290" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="309" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="328" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="347" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="366" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><path d="M390 433a5 5 0 0 1 5-5h118a5 5 0 0 1 5 5v22h-128z" fill="#44464f"/><rect x="401" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="420" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="439" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="458" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="477" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="496" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><path d="M520 433a5 5 0 0 1 5-5h96c14 0 24 12 27 27h-128z" fill="#44464f"/><rect x="531" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="550" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="569" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="588" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/><rect x="607" y="434" width="12" height="9" rx="1.5" fill="#ffe7b3"/></g>
-        <g mask="url(#holes)" fill="#30333c"><path d="M0 455h1200v185H0z"/><path fill="#3a3d47" d="M0 455h1200v9H0z"/></g>
-        <path fill="#0c0d11" d="M0 588c220-26 420 8 620-6s400-18 580 4v54H0z"/><g fill="#0c0d11"><path d="M938 594l13 -41l13 41z"/><path d="M537 594l10 -35l10 35z"/><path d="M3 594l11 -46l11 46z"/><path d="M939 594l13 -32l13 32z"/><path d="M674 594l13 -59l13 59z"/><path d="M73 594l14 -42l14 42z"/><path d="M336 594l14 -60l14 60z"/><path d="M915 594l14 -43l14 43z"/><path d="M311 594l10 -37l10 37z"/><path d="M95 594l9 -34l9 34z"/><path d="M1026 594l15 -59l15 59z"/><path d="M1199 594l9 -54l9 54z"/><path d="M775 594l15 -53l15 53z"/><path d="M198 594l11 -36l11 36z"/><path d="M449 594l14 -55l14 55z"/><path d="M853 594l9 -54l9 54z"/><path d="M536 594l10 -42l10 42z"/><path d="M565 594l11 -55l11 55z"/><path d="M78 594l10 -52l10 52z"/><path d="M0 594l12 -31l12 31z"/><path d="M765 594l15 -45l15 45z"/><path d="M274 594l9 -37l9 37z"/><path d="M859 594l14 -59l14 59z"/><path d="M219 594l13 -30l13 30z"/><path d="M238 594l15 -48l15 48z"/><path d="M394 594l15 -36l15 36z"/><path d="M666 594l9 -58l9 58z"/><path d="M161 594l10 -47l10 47z"/><path d="M25 594l13 -32l13 32z"/><path d="M1163 594l12 -47l12 47z"/><path d="M395 594l12 -32l12 32z"/><path d="M805 594l10 -50l10 50z"/><path d="M181 594l14 -48l14 48z"/><path d="M287 594l10 -60l10 60z"/><path d="M74 594l9 -38l9 38z"/><path d="M1126 594l14 -49l14 49z"/><path d="M295 594l14 -38l14 38z"/><path d="M1168 594l9 -33l9 33z"/><path d="M814 594l10 -35l10 35z"/><path d="M1024 594l9 -53l9 53z"/><path d="M739 594l15 -51l15 51z"/><path d="M1059 594l13 -48l13 48z"/><path d="M167 594l15 -41l15 41z"/><path d="M215 594l15 -58l15 58z"/><path d="M1186 594l11 -44l11 44z"/><path d="M420 594l12 -36l12 36z"/><path d="M1166 594l14 -30l14 30z"/><path d="M766 594l15 -49l15 49z"/><path d="M663 594l9 -43l9 43z"/><path d="M218 594l10 -37l10 37z"/><path d="M899 594l11 -40l11 40z"/><path d="M171 594l11 -50l11 50z"/><path d="M573 594l9 -46l9 46z"/><path d="M102 594l9 -42l9 42z"/><path d="M1137 594l15 -43l15 43z"/><path d="M1008 594l11 -52l11 52z"/><path d="M498 594l13 -53l13 53z"/><path d="M125 594l12 -50l12 50z"/><path d="M462 594l9 -60l9 60z"/><path d="M811 594l13 -41l13 41z"/></g></svg>
-      <div class="pill is-hear" aria-hidden="true"><span class="logo"><i></i><i></i><i></i><i></i><i></i></span><span id="tvwords">“Build me an app for my reminders.”</span></div>
-      <div class="board" aria-hidden="true"><b>Reminders app</b><small id="tvwho">Claude is on it</small><ol id="tvsteps"><li>Plan it</li><li>Build the list</li><li>Add the reminders</li><li>Test it</li><li>Ready</li></ol></div>
-      <div class="phone" aria-hidden="true"><b>Reminders</b><small>Today</small><ul><li class="ok">Water the plants<span>8:00</span></li><li>Call Mum<span>18:00</span></li><li>Put the bins out<span>20:00</span></li></ul><small>Tomorrow</small><ul><li>Book the dentist<span>9:30</span></li><li>Pack for Leeds<span>19:00</span></li></ul><i></i></div>
+      <div class="scene" aria-hidden="true"><img src="film-sky.svg" width="1400" height="700" alt="" loading="lazy"><img class="moon" src="film-moon.svg" width="124" height="124" alt="" loading="lazy"><img src="film-hills.svg" width="1400" height="700" alt="" loading="lazy"><img class="train" src="film-train.svg" width="470" height="25" alt="" loading="lazy"><img src="film-front.svg" width="1400" height="700" alt="" loading="lazy"></div>
+      <svg class="wire" id="wire" aria-hidden="true"><path/><path class="light" pathLength="1"/></svg>
+      <div class="pill is-hear" id="tvpill"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="tvwords">“Build me an app for my reminders.”</span><span id="tvask" hidden><button type="button" data-no>No</button><button type="button" data-yes>Yes, a soft one</button></span></div>
+      <div class="board" id="board"><b>Reminders app</b><small id="tvwho">Claude is on it</small><ol id="tvsteps"><li>Plan it<time></time></li><li>Build the list<time></time></li><li>Add the reminders<time></time></li><li>Test it<time></time></li><li>Ready</li></ol></div>
+      <div class="phone" id="phone" inert><b>Reminders</b><button type="button" class="more" id="phonemore" aria-label="Add a reminder"></button><small>Tick them off, or put them in your order</small><ul id="phonelist"></ul></div>
+      <canvas class="wave" id="tvwave" aria-hidden="true"></canvas>
       <input class="scrub" id="tvtime" type="range" min="0" max="1000" value="0" aria-label="Move through the evening" aria-valuetext="20:14">
       <time id="tvclock" aria-hidden="true">20:14</time>
       <button type="button" class="again" id="tvagain" aria-label="Play the evening again"></button>
     </div>
     <ul class="asks">
       <li><b>“Ask Claude why this doesn’t work.”</b><span>It reads the error on your screen and brings back the answer.</span></li>
-      <li><b>“How’s the app going?”</b><span>It tells you where the job is.</span></li>
-      <li><b>“Make the buttons bigger.”</b><span>The same AI carries on where it left off.</span></li>
+      <li><b>“How long will it take?”</b><span>Sidekick asks the AI itself and brings you the answer. You don’t go looking for the window.</span></li>
+      <li><b>“Tell it to make the buttons bigger.”</b><span>That goes to the same chat, and it carries on where it left off.</span></li>
     </ul>
     <p class="fine">Works with Claude Code, Codex and T3 Code, and inside T3 Code with Gemini and a free DeepSeek. They run on the plans you already have. Sidekick picks the one with the most allowance left.</p>
   </section>
@@ -168,7 +167,19 @@
       <li data-k="talk" data-does="Off, in whatever call you’re in.">“Camera off.”</li>
       <li data-k="make" data-does="It opens Paint and draws it.">“Draw a cat in Paint.”</li>
     </ul>
-    <p class="does" id="saydoes" aria-live="polite">Point at one to see what happens.</p>
+    <p class="does" id="saydoes" aria-live="polite">Point at one to see what happens, or give them a push.</p>
+  </section>
+
+  <section class="sight" id="sight">
+    <h2>It sees what you point at.</h2>
+    <p class="lead">“This”, “that” and “here” are whatever your pointer is on. It looks when you ask, and not before.</p>
+    <div class="stage" id="stage" role="group" aria-label="A picture to ask about">
+      <p class="poster" aria-hidden="true">The Night<br>Train</p>
+      <div class="lens" id="lens" aria-hidden="true"></div>
+      <div class="spots" id="spots"></div>
+      <div class="pill is-rest" id="seen"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="seenwords">What’s this?</span></div>
+      <span class="vh" id="seensays" role="status"></span>
+    </div>
   </section>
 
   <section class="yours" id="yours">
@@ -178,29 +189,35 @@
         <h3>Call it what you like.</h3>
         <p>Say “I’ll call you Buddy” and that’s its name, in every command.</p>
         <label class="field"><span>Try a name</span><input id="name" type="text" maxlength="12" placeholder="Sidekick" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>
-        <p class="pill sample" aria-hidden="true"><span class="logo"><i></i><i></i><i></i><i></i><i></i></span><span>“<span data-n>Sidekick</span> start.”</span></p>
-        <p class="pill sample" aria-hidden="true"><span class="logo"><i></i><i></i><i></i><i></i><i></i></span><span>Good morning.</span></p>
+        <p class="pill sample" id="hail" aria-hidden="true"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>“Sidekick start.”</span></p>
+        <p class="pill sample" id="hail2" aria-hidden="true"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Good morning.</span></p>
       </article>
       <article class="tile look">
         <h3>Change its look by saying so.</h3>
-        <p>“Make your captions bigger.” “Like subtitles.” “Put them at the top.”</p>
-        <div class="over" id="over" data-look="dark" aria-hidden="true"><p class="pill sample"><span class="logo"><i></i><i></i><i></i><i></i><i></i></span><span>It’s playing.</span></p></div>
+        <p class="wishes" id="wishes"><button type="button" data-wish="bigger">“Make your captions bigger.”</button> <button type="button" data-wish="subtitles">“Like subtitles.”</button> <button type="button" data-wish="top">“Put them at the top.”</button></p>
+        <div class="over" id="over" data-look="dark"><p class="pill sample is-done" id="wear"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="wearwords">It’s playing.</span></p></div>
         <div class="looks" id="looks" role="group" aria-label="The look of the captions"><button type="button" aria-pressed="true">Dark</button><button type="button" aria-pressed="false">Light</button><button type="button" aria-pressed="false">Glass</button><button type="button" aria-pressed="false">Neon</button><button type="button" aria-pressed="false">Subtitles</button><button type="button" aria-pressed="false">Terminal</button><button type="button" aria-pressed="false">Paper</button><button type="button" aria-pressed="false">Rainbow</button><button type="button" aria-pressed="false">Minimal</button></div>
+      </article>
+      <article class="tile start" id="start">
+        <h3>Your whole morning in one sentence.</h3>
+        <p>Drag what you open every day onto your screens. Then say it.</p>
+        <button type="button" class="pill sayso is-done" id="startgo"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="startwords">“Sidekick start.”</span></button>
+        <div class="mons" aria-hidden="true"><div class="mon"></div><div class="mon"></div></div>
+        <div class="shelf" id="shelf" aria-hidden="true"></div>
+        <div class="things" id="things" role="group" aria-label="Programs. Press one to put it on a screen or back."></div>
       </article>
     </div>
   </section>
 
   <section class="window" id="window">
     <h2>One small window for everything else.</h2>
-    <div class="shots" id="shots">
-      <div class="pick" role="group" aria-label="Pages of the window"><button type="button" aria-pressed="true" data-shot="tutorial" data-says="Five levels. A bar lights up for each one you finish.">Tutorial</button><button type="button" aria-pressed="false" data-shot="routines" data-says="Your own commands, written in plain words.">Routines</button><button type="button" aria-pressed="false" data-shot="captions" data-says="Nine looks for the captions, or your own colours.">Captions</button><button type="button" aria-pressed="false" data-shot="safety" data-says="What it may do alone, and what it always asks first.">Safety</button></div>
-      <figure><img id="shot" src="app-tutorial.png" width="1800" height="1280" alt="The Sidekick window, page Tutorial" loading="lazy" decoding="async"><figcaption id="shotsays">Five levels. A bar lights up for each one you finish.</figcaption></figure>
-    </div>
+    <figure class="shots"><div class="panel" id="panel"><img src="app-tutorial.png" width="1800" height="1280" alt="The Sidekick window, page Tutorial" loading="lazy" decoding="async"></div>
+      <figcaption>Go on, click around. Everything in it works, only the PC behind it is missing.</figcaption></figure>
   </section>
 
   <section class="levels" id="levels">
     <h2>Learn it like a game.</h2>
-    <p class="lead">Five levels, one for each bar. Say it, watch it happen, and the bar lights up.</p>
+    <p class="lead">Five levels, one for each bar. Press a sentence as if you’d said it, and watch the bar.</p>
     <div class="game" id="game">
       <div class="bars" role="group" aria-label="The five levels">
         <button type="button" aria-pressed="true" aria-label="Level 1, First words"><i></i></button>
@@ -209,7 +226,7 @@
         <button type="button" aria-pressed="false" aria-label="Level 4, Errands"><i></i></button>
         <button type="button" aria-pressed="false" aria-label="Level 5, Your team"><i></i></button>
       </div>
-      <div class="level" id="level" aria-live="polite">
+      <div class="level" id="level">
         <h3 id="levelname">First words</h3>
         <p class="no" id="levelno">Level 1 of 5</p>
         <ol id="levelsteps"><li>“Open Notepad.”</li><li>“Write a shopping list: milk, eggs and coffee.”</li><li>“What’s this?”</li><li>“Set a timer for one minute.”</li></ol>
@@ -221,8 +238,11 @@
     <h2>It won’t spend a penny without your yes.</h2>
     <p class="lead">Before it pays, sends a message, installs a program or deletes anything for good, Sidekick stops and shows you exactly what’s about to happen. Your yes counts once, for that one thing.</p>
     <div class="ask" id="ask">
-      <div class="side front"><span>Train to Leeds, 10:20</span><strong>Pay £18.00?</strong><span>Card ending 5678</span><p><button type="button" data-no>No</button><button type="button" data-yes>Yes, pay</button></p></div>
-      <div class="side back"><strong id="verdict">Paid once.</strong><span id="verdict2">Never twice, even if you say it again.</span><p><button type="button" id="again">Ask me again</button></p></div>
+      <div class="turn" id="turn">
+        <div class="side front"><span>Train to Leeds, 10:20</span><strong>Pay <span id="total">£18.00</span>?</strong><span id="paywhy">Card ending 5678</span><p><button type="button" data-no>No</button><button type="button" data-yes>Yes, pay</button></p></div>
+        <div class="side back"><strong id="verdict">Paid once.</strong><span id="verdict2">Never twice, even if you say it again.</span><p><button type="button" id="again">Ask me again</button></p></div>
+      </div>
+      <span class="vh" id="paysays" role="status"></span>
     </div>
   </section>
 
@@ -230,18 +250,19 @@
     <h2>You won’t notice it’s running.</h2>
     <div class="grid">
       <article class="tile deaf" id="deaf"><h3>Deaf until you hold the key.</h3><p>Let go and it stops listening. That’s it.</p><div class="ears" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></article>
-      <article class="tile size"><h3>Smaller than a photo.</h3><p>And about 25 MB of memory while it waits. One browser tab takes more.</p><div class="file" aria-hidden="true"><span class="logo"><i></i><i></i><i></i><i></i><i></i></span><b>Sidekick.exe</b><span>3.8 MB</span></div></article>
+      <article class="tile size"><h3>Smaller than a song.</h3><p>And about 25 MB of memory while it waits. One browser tab takes more.</p><div class="file" aria-hidden="true"><span class="logo"><i></i><i></i><i></i><i></i><i></i></span><b>Sidekick.exe</b><span id="exesize">4.3 MB</span></div></article>
       <article class="tile way"><h3>Your voice never passes through us.</h3><p>What you say and what’s on your screen go straight from your PC to Google, which works out what you want. Nothing comes to us.</p>
-        <div class="route" aria-hidden="true"><b>Your PC</b><span><i></i></span><b>Google</b><b class="us">Us</b></div></article>
+        <div class="route" id="route" aria-hidden="true"><svg><path/><path class="light"/></svg><b>Your PC</b><b>Google</b><b class="us" id="us">Us</b><small>Go on, try to get in between.</small></div></article>
       <article class="tile learn"><h3>It learns how you do things.</h3><p>Show it once and it remembers. The list stays on your PC, and you can delete anything on it.</p>
-        <ul id="learned"><li>Mum is on WhatsApp<button type="button" aria-label="Delete: Mum is on WhatsApp"></button></li><li>Music goes on Spotify<button type="button" aria-label="Delete: Music goes on Spotify"></button></li><li>Invoices go in the Tax folder<button type="button" aria-label="Delete: Invoices go in the Tax folder"></button></li></ul></article>
+        <ul id="learned"><li><span>Mum is on WhatsApp</span><button type="button" aria-label="Delete: Mum is on WhatsApp"></button></li><li><span>Music goes on Spotify</span><button type="button" aria-label="Delete: Music goes on Spotify"></button></li><li><span>Invoices go in the Tax folder</span><button type="button" aria-label="Delete: Invoices go in the Tax folder"></button></li></ul></article>
     </div>
   </section>
 
   <section class="price" id="price">
-    <h2>£9.99 a month.</h2>
+    <h2 id="cost"><span id="sum">£9.99</span> <span>a</span> <span id="per">month.</span></h2>
     <p class="lead">Use it all day, on up to two PCs. Cancel any time, in the app.</p>
-    <ol class="day" aria-label="A normal day with Sidekick">
+    <div class="pick" id="perpick" role="group" aria-label="The price"><button type="button" aria-pressed="true">By the month</button><button type="button" aria-pressed="false">By the day</button></div>
+    <ol class="day" id="day" aria-label="A normal day with Sidekick">
       <li><time>08:50</time><span>“<span data-n>Sidekick</span> start.”</span></li>
       <li><time>10:15</time><span>“Tell Sam I’ll be there at three.”</span></li>
       <li><time>12:30</time><span>“Find me a train to Leeds for Friday.”</span></li>
@@ -256,15 +277,15 @@
   <section class="faq" id="questions">
     <h2>Questions</h2>
     <div>
-      <details><summary>Do I really not need a mouse or keyboard?</summary><p>You need one key, Right Ctrl, to hold while you talk. You can pick another one in the settings. Everything else you can say. Keep the mouse for games and for fine work, like retouching a photo.</p></details>
-      <details><summary>What do I need?</summary><p>Windows 10 or 11 (64-bit), a microphone and an internet connection.</p></details>
-      <details><summary>How much can I use it?</summary><p>As much as someone who’s at their PC all day needs: about 30 requests a day, every day, which is 1,000 a month. “Find a train to Leeds tomorrow morning” is one request, however many clicks it takes. Quick things like “next tab” or “stop” don’t count at all. If you ever get close, Sidekick tells you, and it never charges you more.</p></details>
-      <details><summary>Which other AIs can it use?</summary><p>Claude Code, Codex and T3 Code, and inside T3 Code also Gemini and a free DeepSeek. They work on the plans you already have with them. If you have none, the tutorial shows you which ones are free and how to connect them. Without any, Sidekick does everything else on this page; it just can’t build things for you.</p></details>
-      <details><summary>I already use Claude or ChatGPT. Why this?</summary><p>They wait in a window for you to type. Sidekick is one key, anywhere on your PC: it clicks, types and opens things for you, and when a job is big it gives it to your Claude or ChatGPT and tells you when it’s done. You carry on with what you were doing.</p></details>
-      <details><summary>Is it always listening?</summary><p>No. There’s no wake word. It hears you only while you hold the key.</p></details>
-      <details><summary>Can it do everything?</summary><p>Most things you can see on your screen. It can’t work in windows that run as administrator, because Windows keeps those apart. And it can get things wrong, which is why it asks before anything that matters.</p></details>
-      <details><summary>Can I cancel?</summary><p>Any time, in the app under Account or with the link in your receipt.</p></details>
-      <details><summary>How old do I need to be?</summary><p>18 or over.</p></details>
+      <details name="q"><summary>Do I really not need a mouse or keyboard?</summary><p>You need one key, Right Ctrl, to hold while you talk. You can pick another one in the settings. Everything else you can say. Keep the mouse for games and for fine work, like retouching a photo.</p></details>
+      <details name="q"><summary>What do I need?</summary><p>Windows 10 or 11 (64-bit), a microphone and an internet connection.</p></details>
+      <details name="q"><summary>How much can I use it?</summary><p>As much as someone who’s at their PC all day needs: about 30 requests a day, every day, which is 1,000 a month. “Find a train to Leeds tomorrow morning” is one request, however many clicks it takes. Quick things like “next tab” or “stop” don’t count at all. If you ever get close, Sidekick tells you, and it never charges you more.</p></details>
+      <details name="q"><summary>Which other AIs can it use?</summary><p>Claude Code, Codex and T3 Code, and inside T3 Code also Gemini and a free DeepSeek. They work on the plans you already have with them. If you have none, the tutorial shows you which ones are free and how to connect them. Without any, Sidekick does everything else on this page; it just can’t build things for you.</p></details>
+      <details name="q"><summary>I already use Claude or ChatGPT. Why this?</summary><p>They wait in a window for you to type. Sidekick is one key, anywhere on your PC: it clicks, types and opens things for you, and when a job is big it gives it to your Claude or ChatGPT and tells you when it’s done. You carry on with what you were doing.</p></details>
+      <details name="q"><summary>Is it always listening?</summary><p>No. There’s no wake word. It hears you only while you hold the key.</p></details>
+      <details name="q"><summary>Can it do everything?</summary><p>Most things you can see on your screen. It can’t work in windows that run as administrator, because Windows keeps those apart. And it can get things wrong, which is why it asks before anything that matters.</p></details>
+      <details name="q"><summary>Can I cancel?</summary><p>Any time, in the app under Account or with the link in your receipt.</p></details>
+      <details name="q"><summary>How old do I need to be?</summary><p>18 or over.</p></details>
     </div>
   </section>
 
@@ -272,6 +293,7 @@
     <h2>Give your mouse the day off.</h2>
     <p class="go"><a class="cta" data-download href="#">Download for Windows</a></p>
     <div class="piano" id="piano" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <svg id="mouse" viewBox="0 0 48 72"><rect x="1" y="1" width="46" height="70" rx="23"/><path d="M1.5 28h45M24 1v27"/><rect class="wheel2" x="20.5" y="9" width="7" height="13" rx="3.5"/></svg>
   </section>
 </main>
 

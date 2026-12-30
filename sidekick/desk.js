@@ -1,9 +1,9 @@
 "use strict";
 /* The screen on the desk: a small PC that does what the visitor says. Every window is real HTML, and a scene changes what is there,
-   so one thing leads to the next as on a real PC: the train that was found can be shown, and then circled. Nothing here is a film. */
+   so one thing leads to the next as on a real PC: the train that was found can be shown, and then circled. Whoever wants to can use it with the mouse as well. Nothing here is a film. */
 function makeDesk(screen, env) {
   const $ = (q, e = screen) => e.querySelector(q), $$ = (q, e = screen) => [...e.querySelectorAll(q)];
-  const wins = $(".wins"), cap = $(".cap"), words = $("#capwords"), answer = $("#capanswer"), jobs = $(".jobs"), clock = $("#clock");
+  const wins = $(".wins"), cap = $(".cap"), words = $("#capwords"), answer = $("#capanswer"), jobs = $(".jobs"), clock = $("#clock"), told = $("#capsays");
   const make = html => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const STOP = Symbol("stop"), BARS = "<i></i><i></i><i></i><i></i><i></i>";
   let run = 0, z = 10, question = null, asked = "", follow = null, turn = 0, who = "Claude", name = "Sidekick", dark = false, locked = false, rolling = 0, moving = 0, busy = false, away = 0;
@@ -12,11 +12,9 @@ function makeDesk(screen, env) {
   /* ---- the caption: resting dots, listening, a wave while it works, the mark when it is done, amber when a yes counts ---- */
   function say(text, state = "done", ask) {
     clearTimeout(away);
-    const before = cap.offsetWidth;
-    cap.className = "pill cap is-" + state + (text ? "" : " bare"); words.textContent = text; answer.hidden = !ask;
-    if (state !== "hear") { question = ask || null; asked = ask ? text : ""; }
-    cap.style.width = "auto"; const after = cap.offsetWidth + 1;
-    cap.style.width = before + "px"; void cap.offsetWidth; cap.style.width = after + "px";
+    cap.className = "pill cap is-" + state + (text ? "" : " bare"); answer.hidden = !ask;
+    if (state !== "hear") { question = ask || null; asked = ask ? text : ""; if (text) told.textContent = text; }
+    Move.caption(cap, words, text, state === "hear");
     if (state === "done" && !ask) away = setTimeout(() => { if (!busy && !question) cap.classList.add("away"); }, 6500);
   }
 
@@ -37,57 +35,121 @@ function makeDesk(screen, env) {
   const post = (who, what) => `<article><b>${who}</b><p>${what}</p></article>`;
   const PAGE = {
     ChatGPT: ["chatgpt.com", "gpt", `<p class="hello">Good morning.<br>What are we doing today?</p><p class="box">Ask anything</p>`],
-    YouTube: ["youtube.com/watch", "yt", `<div class="vid"><i></i><span><b></b></span><em>3:12 / 10:00</em></div><p class="ttl">Rain on a tin roof, ten minutes</p><p class="by">Quiet Hours · 1.2M views</p><ul class="next"><li><i></i><span>Waves at night<small>8:41</small></span></li><li><i></i><span>A fire in the grate<small>12:05</small></span></li><li><i></i><span>Wind in the pines<small>9:30</small></span></li></ul>`],
+    YouTube: ["youtube.com/watch", "yt", `<div class="vid plays"><div class="scene"><img src="film-sky.svg" alt=""><img class="moon" src="film-moon.svg" alt=""><img src="film-hills.svg" alt=""><img class="train" src="film-train.svg" alt=""><img src="film-front.svg" alt=""></div><i></i><span><b></b></span><em><u>3:12</u> / 10:00:00</em></div><p class="ttl">The night train, ten hours of it</p><p class="by">Quiet Hours · 1.2M views</p><ul class="next"><li><i></i><span>First light over the hills<small>8:41:00</small></span></li><li><i></i><span>Rain on a tin roof<small>3:00:00</small></span></li><li><i></i><span>A fire in the grate<small>12:05</small></span></li></ul>`],
     Trains: ["nationalrail.co.uk", "rail", `<p class="ttl">London King’s Cross to Leeds</p><p class="by">Wednesday 30 December, before noon</p><ul class="rows"><li><span>09:15</span><span>2 h 13 min</span><b>£32.00</b></li><li class="best"><span>10:20</span><span>2 h 09 min</span><b>£18.00</b></li><li><span>11:30</span><span>2 h 16 min</span><b>£24.00</b></li></ul>`],
     X: ["x.com/home", "feed", [["Sam Taylor", "Fixed the shed door. Only took three years."], ["The Leeds Gazette", "Snow on the tops tonight. The trains are running."], ["Priya", "Made soup. Told everyone. Nobody asked."], ["Tom at the allotment", "Leeks are in. See you in spring."], ["Five-a-side", "Thursday is on. Bring a light shirt and a dark one."],
-      ["Aunt Jo", "Who has my pie dish? I will find out."], ["Quiet Hours", "New video: rain on a tin roof, ten minutes."], ["Mia", "Three days to the holiday. Not counting. Counting."], ["Corner Bakery", "The last mince pies of the year. Then we rest."], ["Dad", "How do I turn this off"],
+      ["Aunt Jo", "Who has my pie dish? I will find out."], ["Quiet Hours", "New video: the night train, ten hours of it."], ["Mia", "Three days to the holiday. Not counting. Counting."], ["Corner Bakery", "The last mince pies of the year. Then we rest."], ["Dad", "How do I turn this off"],
       ["The Weather", "Tomorrow: dry, bright and cold. A good day for a walk."], ["Sam Taylor", "The shed door has fallen off again."]].map(p => post(...p)).join("")],
   };
   const up = new Map();
-  let tabs = [], threads = [["Website", "Working, 12 min", "Claude", ["Read your notes", "Built the first page", "Checking it on a phone"], 2], ["Holiday photos", "Sorted", "Gemini", ["Looked through 412 photos", "Made a folder for each trip"], 2], ["Budget sheet", "Done", "Codex", ["Added up the year"], 1]];
-  const dock = (app, on) => $(`.tb [data-app="${app}"]`)?.classList.toggle("on", on);
-  function place(w, slot) { const r = slots()[slot]; w.dataset.slot = slot; ["--x", "--y", "--w", "--h"].forEach((k, i) => w.style.setProperty(k, r[i])); w.style.zIndex = ++z; }
+  let tabs = [], threads = [{title: "Website", state: "Working, 12 min", by: "Claude", steps: ["Read your notes", "Built the first page", "Checking it on a phone"], at: 2}, {title: "Holiday photos", state: "Sorted", by: "Gemini", steps: ["Looked through 412 photos", "Made a folder for each trip"], at: 2}, {title: "Budget sheet", state: "Done", by: "Codex", steps: ["Added up the year"], at: 1}];
+  const iconOf = app => $(`.tb [data-app="${app}"]`) || $(".job") || $(".tray .logo"), inFront = () => [...up].sort((a, b) => b[1].style.zIndex - a[1].style.zIndex)[0]?.[0];
+  const lights = () => { const front = inFront(); for (const i of $$(".tb [data-app]")) { i.classList.toggle("on", up.has(i.dataset.app)); i.classList.toggle("front", i.dataset.app === front); } };
+  const raise = w => { w.style.zIndex = ++z; lights(); return w; };
+  function place(w, slot) { const r = slots()[slot]; w.dataset.slot = slot; ["--x", "--y", "--w", "--h"].forEach((k, i) => w.style.setProperty(k, r[i])); return raise(w); }
+  /* A window grows out of its icon, and goes back into it. */
+  function atIcon(w, app) {
+    const i = iconOf(app).getBoundingClientRect(), r = w.getBoundingClientRect(), k = screen.getBoundingClientRect().width / screen.offsetWidth || 1;
+    return {opacity: 0, translate: `${((i.left + i.width / 2 - r.left - r.width / 2) / k).toFixed(1)}px ${((i.top + i.height / 2 - r.top - r.height / 2) / k).toFixed(1)}px`, scale: Math.max(i.width / r.width, .04).toFixed(3)};
+  }
+  const nod = app => { if (!env.calm()) iconOf(app)?.animate([{scale: "1"}, {scale: ".8"}, {scale: "1"}], Move.curve(.5, .5)); };
   function open(app, slot) {
     let w = up.get(app);
-    if (w) { if (slot) place(w, slot); else w.style.zIndex = ++z; return w; }
-    w = make(`<div class="w ${app} in"><div class="wt"><b>${NAME[app]}</b><i></i></div><div class="wb">${APP[app]}</div></div>`);
-    wins.append(w); up.set(app, w); place(w, slot || "mid"); void w.offsetWidth; w.classList.remove("in"); dock(app, true); screen.classList.add("full");
+    if (w) { if (slot) place(w, slot); else raise(w); return w; }
+    w = make(`<div class="w ${app}"><div class="wt"><b>${NAME[app]}</b><span class="wc"><i data-do="min"></i><i data-do="max"></i><i data-do="close"></i></span></div><div class="wb">${APP[app]}</div></div>`);
+    wins.append(w); up.set(app, w); place(w, slot || "mid"); screen.classList.add("full"); nod(app); Move.from(w, atIcon(w, app), .5, .8);
     if (app === "t3") draw();
     return w;
   }
-  function close(app) { const w = up.get(app); if (!w) return; up.delete(app); dock(app, false); w.classList.add("in"); setTimeout(() => w.remove(), 320); screen.classList.toggle("full", up.size > 0); }
+  function close(app) {
+    const w = up.get(app); if (!w) return; up.delete(app); lights(); nod(app); screen.classList.toggle("full", up.size > 0);
+    if (env.calm()) return w.remove(); w.style.pointerEvents = "none"; w.animate([{}, atIcon(w, app)], {duration: 260, easing: "cubic-bezier(.5,0,.8,.3)", fill: "forwards"}).finished.then(() => w.remove(), () => w.remove());
+  }
   const only = (...keep) => { for (const a of [...up.keys()]) if (!keep.includes(a)) close(a); };
   function browse(on, slot) {
     if (!tabs.includes(on)) tabs.push(on);
-    const w = open("browser", slot || up.get("browser")?.dataset.slot || "full"), [url, kind, html] = PAGE[on], pg = $(".pg", w);
-    $(".tabs", w).innerHTML = tabs.map(t => t === on ? `<b>${t}</b>` : `<span>${t}</span>`).join("");
-    $(".url", w).textContent = url; pg.className = "pg " + kind; pg.innerHTML = html; pg.scrollTop = 0; moving++;
+    const w = open("browser", slot || up.get("browser")?.dataset.slot || "full"), [url, kind, html] = PAGE[on], pg = $(".pg", w), same = pg.dataset.of === on;
+    $(".tabs", w).innerHTML = tabs.map(t => t === on ? `<b data-tab="${t}">${t}</b>` : `<span data-tab="${t}">${t}</span>`).join("");
+    $(".url", w).textContent = url; pg.className = "pg " + kind; pg.dataset.of = on; pg.innerHTML = html; pg.scrollTop = 0; moving++;
+    if (!same) Move.from(pg, {opacity: 0, translate: "0 10px"}, .4, .9);
     return w;
   }
-  function draw() {                                           // the job in front, and how far it is
+  /* The jobs on the left: the one in front has moved there, and the others made room. On the right how far it is, and what was asked and said. */
+  function draw() {
     const w = up.get("t3"); if (!w) return;
-    const [title, , by, steps, at] = threads[0];
-    $(".threads", w).innerHTML = threads.map(([a, b], i) => `<li${i ? "" : ' class="on"'}><b>${a}</b><span>${b}</span></li>`).join("");
-    $(".work", w).innerHTML = `<p class="ttl">${title}</p><p class="by">${by}</p><ol class="steps">${steps.map((s, i) => `<li class="${i < at ? "done" : i === at ? "now" : ""}">${s}</li>`).join("")}</ol>`;
+    const list = $(".threads", w), work = $(".work", w), t = threads[0];
+    Move.flip(() => list.children, () => list.replaceChildren(...threads.map((x, i) => { x.li ||= make("<li><b></b><span></span></li>"); x.li.className = i ? "" : "on"; $("b", x.li).textContent = x.title; $("span", x.li).textContent = x.state; return x.li; })));
+    if (work.dataset.of !== t.title) {
+      work.dataset.of = t.title; work.innerHTML = `<p class="ttl"></p><p class="by"></p><ol class="steps"></ol><div class="talks"></div>`; $(".steps", work).append(...t.steps.map(s => Object.assign(document.createElement("li"), {textContent: s})));
+      for (const e of work.children) Move.from(e, {opacity: 0, translate: "0 8px"}, .4, .9);
+    }
+    $(".ttl", work).textContent = t.title; $(".by", work).textContent = t.by; $$(".steps li", work).forEach((li, i) => { li.className = i < t.at ? "done" : i === t.at ? "now" : ""; });
   }
   function thread(title, state, at) {
-    let t = threads.find(x => x[0] === title);
-    if (!t) threads.push(t = [title, state, who, ["Plan it", "Build the list", "Add the reminders", "Test it"], 0]);
-    t[1] = state; t[2] = who; t[4] = at; threads = [t, ...threads.filter(x => x !== t)]; draw();
+    let t = threads.find(x => x.title === title);
+    if (!t) threads.push(t = {title, steps: ["Plan it", "Build the list", "Add the reminders", "Test it"]});
+    Object.assign(t, {state, by: who, at}); threads = [t, ...threads.filter(x => x !== t)]; draw();
   }
-  wins.addEventListener("click", e => e.target.closest(".todo li")?.classList.toggle("ok"));
+
+  /* ---- with the mouse ---- Windows are taken at their title. At the left or right edge they take one half and the other window makes room, at the top all of it; anywhere else they stay where they are put. */
+  const shade = make(`<div class="snap"></div>`); wins.append(shade);
+  let took = null;
+  const FREE = () => screen.clientWidth < 560 ? [74, 62] : [50, 70];
+  function show(slot) {                                       // where it would go
+    if (took.slot === slot) return; took.slot = slot; shade.classList.toggle("on", !!slot); if (slot) { shade.style.zIndex = took.w.style.zIndex - 1; ["--x", "--y", "--w", "--h"].forEach((k, i) => shade.style.setProperty(k, slots()[slot][i])); }
+  }
+  function follows() {
+    if (!took?.on) return; const {w, W, H} = took, x = took.x - took.at * w.offsetWidth, y = took.y - took.deep;
+    w.style.setProperty("--x", (x / W * 100).toFixed(2)); w.style.setProperty("--y", (y / H * 100).toFixed(2)); requestAnimationFrame(follows);
+  }
+  wins.addEventListener("pointerdown", e => {
+    const w = e.target.closest(".w"); if (!w || e.button) return; raise(w); if (!e.target.closest(".wt") || e.target.closest("[data-do]")) return;
+    const o = wins.getBoundingClientRect(), r = w.getBoundingClientRect(); e.preventDefault(); wins.setPointerCapture(e.pointerId);
+    took = {w, on: false, left: o.left, top: o.top, W: o.width, H: o.height, x: e.clientX - o.left, y: e.clientY - o.top, x0: e.clientX, y0: e.clientY, at: (e.clientX - r.left) / r.width, deep: e.clientY - r.top, vx: 0, vy: 0, t: e.timeStamp, slot: null};
+  });
+  wins.addEventListener("pointermove", e => {
+    if (!took) return; const x = e.clientX - took.left, y = e.clientY - took.top;
+    if (!took.on) {
+      if (Math.hypot(e.clientX - took.x0, e.clientY - took.y0) < 5) return; took.on = true; moving++; const [w, h] = FREE(), el = took.w; el.classList.add("held2");
+      if (el.dataset.slot !== "free") { el.style.setProperty("--w", w); el.style.setProperty("--h", h); el.dataset.slot = "free"; } took.tilt = new Move.Spring(0, a => { el.style.rotate = a.toFixed(2) + "deg"; }, .35, .6); requestAnimationFrame(follows);
+    }
+    const dt = Math.max(e.timeStamp - took.t, 1); took.vx = took.vx * .6 + (x - took.x) / dt * .4; took.vy = took.vy * .6 + (y - took.y) / dt * .4; Object.assign(took, {x, y, t: e.timeStamp}); took.tilt.to(Move.clamp(took.vx * 1.6, -3, 3)); clearTimeout(took.still); took.still = setTimeout(() => took?.tilt?.to(0), 90);
+    show(x < took.W * .05 ? "left" : x > took.W * .95 ? "right" : y < took.H * .035 ? "full" : null);
+  });
+  function letGo(e) {
+    if (!took) return; const t = took, {w, slot} = t; took = null; shade.classList.remove("on"); if (!t.on) return; clearTimeout(t.still); t.tilt.to(0); void w.offsetWidth; w.classList.remove("held2");
+    if (slot) { const other = [...up.values()].filter(o => o !== w).sort((a, b) => b.style.zIndex - a.style.zIndex)[0], half = slot === "left" ? "right" : "left"; if (slot !== "full" && other && other.dataset.slot !== half) place(other, half); place(w, slot); return; }
+    const far = e.timeStamp - t.t > 80 ? 0 : 110, x = (t.x + t.vx * far - t.at * w.offsetWidth) / t.W * 100, y = (t.y + t.vy * far - t.deep) / t.H * 100, [fw, fh] = [w.offsetWidth / t.W * 100, 100];
+    w.style.setProperty("--x", Move.clamp(x, -fw * .4, 100 - fw * .6).toFixed(2)); w.style.setProperty("--y", Move.clamp(y, .6, fh - 9).toFixed(2));
+  }
+  wins.addEventListener("pointerup", letGo); wins.addEventListener("pointercancel", letGo);
+  const whole = w => place(w, w.dataset.slot === "full" ? "mid" : "full");
+  wins.addEventListener("dblclick", e => { const w = e.target.closest(".w"); if (w && e.target.closest(".wt") && !e.target.closest("[data-do]")) whole(w); });
+  wins.addEventListener("click", e => {
+    const w = e.target.closest(".w"), what = e.target.closest("[data-do]")?.dataset.do, tab = e.target.closest("[data-tab]")?.dataset.tab;
+    if (what) { const app = [...up].find(([, v]) => v === w)?.[0]; if (what === "max") whole(w); else if (app) { if (app === "music") env.tune.stop(); close(app); } }
+    else if (tab && PAGE[tab]) browse(tab);
+    e.target.closest(".todo li")?.classList.toggle("ok"); e.target.closest(".vid")?.classList.toggle("plays");
+  });
+  $(".apps").addEventListener("click", e => {
+    const app = e.target.closest("[data-app]")?.dataset.app; if (!app || locked) return; if (app === "start") { nod(app); return void play("start"); }
+    if (!up.has(app)) { if (app === "browser") browse(tabs.at(-1) && PAGE[tabs.at(-1)] ? tabs.at(-1) : "YouTube", "mid"); else open(app, app === "music" ? "corner" : "mid"); } else if (inFront() === app) close(app); else { raise(up.get(app)); nod(app); }
+  });
+  /* The video goes on, and its watch with it. */
+  let watched = 192;
+  setInterval(() => { const v = $(".vid.plays"); if (!v || document.hidden || env.calm()) return; watched++; Move.roll($("u", v), `${watched / 60 | 0}:${String(watched % 60).padStart(2, "0")}`, 1); }, 1000);
 
   /* ---- what goes on in the background stands in the corner until it is ready ---- */
   function job(id, title, note) {
     let j = $(`.job[data-id="${id}"]`);
-    if (!j) { j = make(`<div class="job in" data-id="${id}"><span class="logo" aria-hidden="true">${BARS}</span><p><b></b><small></small></p><button type="button" hidden>Show</button></div>`); jobs.append(j); void j.offsetWidth; j.classList.remove("in"); }
-    const b = $("button", j), set = t => { $("small", j).textContent = t; };
+    if (!j) { j = make(`<div class="job" data-id="${id}"><span class="logo" aria-hidden="true">${BARS}</span><p><b></b><small></small></p><button type="button" hidden>Show</button></div>`); Move.flip(() => jobs.children, () => jobs.append(j), {come: {opacity: 0, translate: "40px 0", scale: ".94"}}); }
+    const b = $("button", j), set = t => Move.words($("small", j), t);
     $("b", j).textContent = title; set(note); j.classList.add("busy"); b.hidden = true;
-    return {note: set, ready(t, then) { j.classList.remove("busy"); set(t); b.hidden = false; b.onclick = () => play(then); }};
+    return {note: set, ready(t, then) { j.classList.remove("busy"); set(t); b.hidden = false; Move.from(b, {opacity: 0, scale: ".5"}, .42, .6); b.onclick = () => play(then); }};
   }
   const mins = t => +t.slice(0, 2) * 60 + +t.slice(3);
   function roll(to, ms) {
-    const from = mins(clock.textContent), end = mins(to), began = performance.now(), me = ++rolling, show = m => { clock.textContent = `${String(m / 60 | 0).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+    const from = mins(Move.read(clock)), end = mins(to), began = performance.now(), me = ++rolling, show = m => Move.roll(clock, `${String(m / 60 | 0).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
     if (env.calm()) return show(end);
     requestAnimationFrame(function f(t) { if (me !== rolling) return; const m = Math.min(1, (t - began) / ms); show(Math.round(from + (end - from) * m)); if (m < 1) requestAnimationFrame(f); });
   }
@@ -139,6 +201,14 @@ function makeDesk(screen, env) {
       say("Your reminders app is ready. Want to see it?"); follow = "app";
     }},
     app: {say: "Show me.", async run() { open("app", "tall"); await step(200); say("Here it is. Tick one off."); }},
+    ask: {say: () => `Ask ${threads[0].by} how long it needs.`, hear: /how long|hows it going|how is it going|ask (claude|codex|gemini|deepseek)|ready yet/, async run() {
+      const t = threads[0], over = t.at >= t.steps.length;
+      if (!up.has("t3")) { browse("YouTube", "left"); await step(180); open("t3", "right"); await step(420); } else raise(up.get("t3"));
+      say(`Asking ${t.by}.`, "think"); const w = up.get("t3"), talks = $(".talks", w), rows = () => talks.children, put = html => { const m = make(html); Move.flip(rows, () => { talks.append(m); while (talks.children.length > 2) talks.firstElementChild.remove(); }, {come: {opacity: 0, translate: "0 16px", scale: ".92"}}); return m; };
+      await step(260); put(`<p class="me">How long will it take?</p>`); await step(520);
+      const a = put(`<p class="is-think">${`<span class="logo">${BARS}</span>`}</p>`); await step(1100); a.className = ""; a.textContent = over ? "It’s finished. You can look at it." : "About eight minutes. Two checks left."; Move.from(a, {opacity: .3, scale: ".96"}, .4, .7);
+      say(over ? `${t.by} says it’s finished.` : `${t.by} says: about eight minutes.`);
+    }},
     tune: {say: "Play something relaxing.", hear: /play|music|song|tune|relax/, async run() { open("music", "corner"); env.tune.play(); say("Playing."); follow = "stop"; }},
     stop: {say: "Stop.", fast: true, hear: /stop|pause|quiet|enough|silence/, async run() { const was = gliding === moving || env.tune.on; env.tune.stop(); moving++; say(was ? "Stopped." : "Nothing to stop."); }},
     invoice: {say: "Where’s my invoice?", hear: /invoice|file|where/, async run() { const w = open("files", "mid"); w.classList.remove("found"); await step(650); w.classList.add("found"); say("Found it, in Downloads."); }},
@@ -152,15 +222,15 @@ function makeDesk(screen, env) {
     yes: {say: "Yes.", fast: true, async run(q) { q ? q(true) : say("Nothing to say yes to."); }},
     no: {say: "No.", fast: true, async run(q) { q ? q(false) : say("All right."); }},
   };
-  const ORDER = ["start", "side", "mum", "train", "build", "tune", "invoice", "lights", "scroll", "close"];
+  const ORDER = ["start", "side", "mum", "train", "build", "ask", "tune", "lights", "invoice", "scroll", "close"];
   const label = id => { const s = SCENES[id].say; return typeof s === "function" ? s() : s; };
   const next = () => question ? "yes" : follow || ORDER[turn % ORDER.length];
 
   async function play(id) {
     const sc = SCENES[id]; if (!sc) return;
-    const me = ++run, q = question; question = null; follow = null; busy = true; answer.hidden = true; env.changed();
+    const me = ++run, q = question; if (took?.on) { took.w.classList.remove("held2"); took.tilt.to(0); shade.classList.remove("on"); took = null; } question = null; follow = null; busy = true; answer.hidden = true; env.changed();
     try {
-      if (locked) { locked = false; screen.classList.remove("locked"); clock.textContent = "20:14"; await step(380); }
+      if (locked) { locked = false; screen.classList.remove("locked"); Move.roll(clock, "20:14"); await step(380); }
       if (!sc.fast) { say("", "think"); await step(440); }
       await sc.run(q);
       if (ORDER.includes(id)) turn = ORDER.indexOf(id) + 1;
@@ -173,7 +243,7 @@ function makeDesk(screen, env) {
     if (question && /^(yes|yeah|yep|ok|sure|send|do it)/.test(t)) return "yes";
     if (question && /^(no|nope|dont|stop|leave)/.test(t)) return "no";
     if (/show|see it|open it/.test(t)) return follow === "app" ? "app" : "show";
-    return ["stop", "circle", "scroll", "close", "start", "mum", "train", "build", "tune", "invoice", "lights", "side"].find(id => SCENES[id].hear.test(t)) || null;
+    return ["ask", "stop", "circle", "scroll", "close", "start", "mum", "train", "build", "tune", "invoice", "lights", "side"].find(id => SCENES[id].hear.test(t)) || null;
   }
   cap.addEventListener("click", e => { if (e.target.matches("[data-yes]")) play("yes"); if (e.target.matches("[data-no]")) play("no"); });
 
@@ -186,6 +256,6 @@ function makeDesk(screen, env) {
     cant() { say("That one needs the real Sidekick."); },
     beat(levels) { const w = up.get("music"); if (w) $$(".cover i", w).forEach((e, i) => e.style.setProperty("--h", (.16 + .84 * levels[i]).toFixed(2))); },
     name(n) { name = n; env.changed(); },
-    who(w) { who = w; },
+    who(w) { who = w; for (const t of threads) if (t.at < t.steps.length) t.by = w; draw(); env.changed(); },
   };
 }
