@@ -214,7 +214,7 @@ const tune = {
 const hint = $("#hint"), pc = makeDesk(screen, {calm: () => calm, seen: () => seen, tune, changed: hints});
 for (const [i, id] of pc.chips.entries()) {
   const b = Object.assign(document.createElement("button"), {type: "button", className: "chip"}); b.dataset.id = id;
-  b.onclick = async () => { if (held) return; press(id); await wait(560); release(); };
+  b.onclick = async () => { if (held) return; press(id); const me = hold; await wait(560); release(me); };
   $(i < 4 ? "#chipsl" : "#chipsr").append(b);
 }
 function hints() {
@@ -226,23 +226,23 @@ let invite;
 function later() { clearTimeout(invite); invite = setTimeout(() => { if (!held && front()) caption(ear ? "Hold the key and talk" : `Hold for “${pc.label(pc.next())}”`); }, 4200); }
 
 /* ---- hold, talk, let go ---- */
-let text = "", typer, ear = null, heard = "", downAt = 0, chosen = "", by = "";          // by: the key on the keyboard that holds it
+let text = "", typer, ear = null, heard = "", downAt = 0, chosen = "", by = "", hold = 0, dropped = false;          // by: what holds it, a key on the keyboard or a finger; hold: how often it has been held; dropped: what they said was called off
 const show = t => front() ? caption(t ? `“${t}”` : "…", "hear") : pc.hear(t);
 function press(id) {
   if (held || leaping || !(front() || there())) return;
-  held = true; downAt = performance.now(); clearTimeout(invite); tune.quiet(true); pin.classList.add("hearing"); root.classList.add("held"); wake();
+  held = true; hold++; dropped = false; downAt = performance.now(); clearTimeout(invite); tune.quiet(true); pin.classList.add("hearing"); root.classList.add("held"); wake();
   if (ear) { heard = ""; show(""); try { ear.start(); } catch {} return; }
   chosen = id || pc.next(); text = pc.label(chosen); let n = 0; clearInterval(typer); show("");
   typer = setInterval(() => { n++; show(text.slice(0, n)); if (n >= text.length) clearInterval(typer); }, 22);
 }
-async function release() {
-  if (!held) return;
+async function release(me = hold) {
+  if (!held || me !== hold) return;
   const short = 420 - (performance.now() - downAt);
   if (short > 0) await wait(short);
-  if (!held) return;
+  if (!held || me !== hold) return;                           // called off meanwhile, and perhaps held again
   held = false; pin.classList.remove("hearing"); root.classList.remove("held"); tune.quiet(false); wake();
   if (ear) return ear.stop();
-  clearInterval(typer); show(text); await wait(180); if (!held) act(chosen);
+  clearInterval(typer); show(text); await wait(180); if (!held && me === hold) act(chosen);
 }
 /* What was said is done on the screen. From the top of the page the visitor is taken there first. */
 async function act(id, spoken) {
@@ -251,15 +251,15 @@ async function act(id, spoken) {
 }
 function cancel() {                                           // the finger wanted to scroll, not to talk
   by = ""; if (!held) return;
-  held = false; pin.classList.remove("hearing"); root.classList.remove("held"); clearInterval(typer); tune.quiet(false); if (ear) { const e = ear; ear = null; e.abort(); ear = e; }
+  held = false; pin.classList.remove("hearing"); root.classList.remove("held"); clearInterval(typer); tune.quiet(false); if (ear) { dropped = true; try { ear.abort(); } catch {} }
   if (front()) { caption("Hold the key"); later(); } else pc.unsaid();
   wake();
 }
-button.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); button.focus({preventScroll: true}); button.setPointerCapture(e.pointerId); press(); });
-button.addEventListener("pointerup", release);
-button.addEventListener("pointercancel", cancel);
+button.addEventListener("pointerdown", e => { if (e.button || held) return; e.preventDefault(); button.focus({preventScroll: true}); button.setPointerCapture(e.pointerId); by = e.pointerId; press(); });
+button.addEventListener("pointerup", e => { if (e.pointerId === by) { by = ""; release(); } });
+button.addEventListener("pointercancel", e => { if (e.pointerId === by) cancel(); });
 button.addEventListener("contextmenu", e => e.preventDefault());
-button.addEventListener("click", async e => { if (e.detail === 0 && !held) { press(); await wait(700); release(); } });
+button.addEventListener("click", async e => { if (e.detail === 0 && !held) { press(); const me = hold; await wait(700); release(me); } });
 addEventListener("keydown", e => {
   if (e.key === "Tab") root.classList.add("tabbed");
   if (!seen || e.repeat || held || e.code !== "ControlRight" && !(e.code === "Space" && e.target === button)) return;
@@ -280,7 +280,7 @@ if (Ear) {
     if (ear) return off();
     const e = new Ear(); e.lang = "en-GB"; e.interimResults = true; e.continuous = true;
     e.onresult = r => { heard = [...r.results].map(x => x[0].transcript).join(" ").trim(); level = .6 + Math.random() * .4; show(heard); };
-    e.onend = () => { if (ear !== e) return; if (held) { try { e.start(); } catch {} } else act(heard ? pc.match(heard) : "", heard); };
+    e.onend = () => { if (ear !== e) return; if (held) { try { e.start(); } catch {} } else if (dropped) dropped = false; else act(heard ? pc.match(heard) : "", heard); };
     e.onerror = x => { if (x.error !== "no-speech" && x.error !== "aborted") off(x.error === "not-allowed" ? "The browser said no to the microphone." : "The browser can’t listen just now."); };
     ear = e; mic.setAttribute("aria-pressed", "true"); $("span", mic).textContent = "Stop using my voice";
     note.textContent = "Your browser’s own speech service turns your voice into words. We never get it."; hints();

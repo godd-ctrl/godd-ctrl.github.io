@@ -226,9 +226,9 @@ function makeDesk(screen, env) {
       gliding = glide(pg); say("Scrolling. Say stop when you’ve had enough."); follow = "stop";
     }},
     close: {say: "Close everything and lock the PC.", hear: /close|lock|bye|good night/, async run() {
-      env.tune.stop(); moving++; aside.clear(); rolling++;
+      env.tune.stop(); moving++; aside.clear(); rolling++; $$(".job").forEach(j => j.remove());
       for (const a of [...up.keys()]) { close(a); await step(110); }
-      $$(".job").forEach(j => j.remove()); tabs = []; await step(380); locked = true; screen.classList.add("locked"); say("Locked. Good night.");
+      tabs = []; await step(380); for (const a of [...up.keys()]) close(a); locked = true; screen.classList.add("locked"); say("Locked. Good night.");
     }},
     yes: {say: "Yes.", fast: true, async run(q) { q ? q(true) : say("Nothing to say yes to."); }},
     no: {say: "No.", fast: true, async run(q) { q ? q(false) : say("All right."); }},
@@ -261,7 +261,7 @@ function makeDesk(screen, env) {
     play, next, label, match, chips: ORDER.slice(0, 8),
     get busy() { return busy; },
     hear(text) { say(text ? `“${text}”` : "", "hear"); },
-    unsaid() { if (question) say(asked, "ask", question); else cap.classList.add("away"); },
+    unsaid() { if (question) say(asked, "ask", question); else { cap.classList.replace("is-hear", "is-rest"); cap.classList.add("away"); } },
     unheard() { say("I didn’t catch that."); },
     cant() { say("That one needs the real Sidekick."); },
     beat(levels) { const w = up.get("music"); if (w) $$(".cover i", w).forEach((e, i) => e.style.setProperty("--h", (.16 + .84 * levels[i]).toFixed(2))); },

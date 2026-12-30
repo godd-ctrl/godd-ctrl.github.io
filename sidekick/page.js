@@ -145,7 +145,7 @@ evening(0);
 
 /* ---- things to say ---- Three rows that drift, can be pushed, and each says what happens. */
 const says = $("#says"), lines = $$("#says > li"), does = $("#saydoes"), ghosts = document.createElement("ul");
-let pointed = null, wallx = 0, way = 1, hover = false, insight = false, drifting = false, before = 0, grab = null, speed = 0;
+let pointed = null, wallx = 0, way = 1, hover = false, insight = false, finger = 0, drifting = false, before = 0, grab = null, speed = 0;
 ghosts.className = "says ghosts"; ghosts.setAttribute("aria-hidden", "true"); says.after(ghosts);
 lines.forEach(li => li.insertAdjacentHTML("beforeend", `<span class="vh">: ${li.dataset.does}</span>`));
 function lay(kind) {
@@ -159,7 +159,9 @@ says.addEventListener("pointerover", e => { const li = e.target.closest("li[data
 says.addEventListener("click", e => { const li = e.target.closest("li[data-does]"); if (li) point(li); });
 says.addEventListener("pointerenter", e => { hover = e.pointerType === "mouse"; }); says.addEventListener("pointerleave", () => { if (hover) { hover = false; drifts(); } });
 says.addEventListener("scroll", () => { if (Math.abs(says.scrollLeft - wallx) > 2) wallx = says.scrollLeft; }, {passive: true});
-says.addEventListener("touchstart", () => { drifting = false; }, {passive: true});
+/* A finger scrolls it as it likes; when it has been still for a while the wall goes on. */
+says.addEventListener("touchstart", () => { clearTimeout(finger); finger = -1; drifting = false; }, {passive: true});
+for (const n of ["touchend", "touchcancel"]) says.addEventListener(n, () => { clearTimeout(finger); finger = setTimeout(() => { finger = 0; drifts(); }, 2400); }, {passive: true});
 says.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && !e.button) { grab = {id: e.pointerId, x: e.clientX, at: wallx, on: false, t: e.timeStamp}; speed = 0; } });
 addEventListener("pointermove", e => {
   if (grab?.id !== e.pointerId) return; const by = grab.x - e.clientX; if (!grab.on && Math.abs(by) < 5) return; if (!grab.on) { grab.on = true; says.classList.add("grabbed"); }
@@ -168,7 +170,7 @@ addEventListener("pointermove", e => {
 for (const n of ["pointerup", "pointercancel"]) addEventListener(n, e => { if (grab?.id !== e.pointerId) return; if (grab.on) { says.classList.remove("grabbed"); if (e.timeStamp - grab.t > 90) speed = 0; if (speed) way = Math.sign(speed); } grab = null; drifts(); });
 choice($("#kinds"), (b, same) => { if (!same) flip(() => $$("li[data-does]", says), () => lay(b.dataset.k), {quick: .55, damp: .84, step: 14, leave: ghosts}); });
 /* It only runs while it is seen and there is something to move. */
-function drifts() { const go = insight && !calm && !grab?.on && (!hover || !!speed) && says.scrollWidth - says.clientWidth > 4; if (go && !drifting) { drifting = true; before = performance.now(); requestAnimationFrame(drift); } else if (!go) drifting = false; }
+function drifts() { const go = insight && !calm && !finger && !grab?.on && (!hover || !!speed) && says.scrollWidth - says.clientWidth > 4; if (go && !drifting) { drifting = true; before = performance.now(); requestAnimationFrame(drift); } else if (!go) drifting = false; }
 function drift(t) {
   if (!drifting) return; if (calm || grab?.on || hover && !speed) { drifting = false; return; }
   const dt = Math.min(50, t - before), most = says.scrollWidth - says.clientWidth; before = t;
