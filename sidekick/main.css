@@ -12,20 +12,23 @@ button {font:inherit;letter-spacing:inherit;color:inherit;border:0;background:no
 [hidden] {display:none!important}
 .vh {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* The mark: five bars. Dots while it rests, they grow while it listens, a wave runs through them while it works, amber when a yes counts. */
-.logo {display:inline-flex;align-items:center;justify-content:center;gap:2px;width:28px;height:28px;border-radius:8px;background:#17171b;flex:none}
+/* The mark: five bars. Dots while it rests, they grow while it listens, a wave runs through them while it works, amber when a yes counts.
+   Bar and gap are 4 px together: at 100, 125, 150, 175 and 200 % that is a whole number of dots, so every bar gets the same thickness. */
+.logo {display:inline-flex;align-items:center;justify-content:center;gap:1.5px;width:28px;height:28px;border-radius:8px;background:#17171b;flex:none}
 .logo i {width:2.5px;height:22%;border-radius:var(--round);background:var(--b1);--j:0s;--i:0;transition:height .3s var(--out),background .3s}
 .logo i:nth-child(2) {height:42%;background:var(--b2);--j:-.45s;--i:1}
 .logo i:nth-child(3) {height:62%;background:var(--b3);--j:-.2s;--i:2}
 .logo i:nth-child(4) {height:42%;background:var(--b2);--j:-.6s;--i:3}
 .logo i:nth-child(5) {--j:-.33s;--i:4}
-.brand:hover .logo i,.is-hear .logo i,.held .brand .logo i {animation:hear .7s var(--j) infinite alternate ease-in-out}
-.is-think .logo i,.busy .logo i {animation:wave 1.05s calc(var(--i)*.11s) infinite ease-in-out}
+/* What never ends only scales: a height would lay the page out again for every frame. The ends are a little longer than round, so that they look round when the bar is short. */
+.brand:hover .logo i,.is-hear .logo i,.held .brand .logo i {height:66%;border-radius:50%/11%;animation:hear .7s var(--j) infinite alternate ease-in-out}
+.is-think .logo i,.busy .logo i {height:62%;border-radius:50%/11%;animation:wave 1.05s calc(var(--i)*.11s) infinite ease-in-out}
 .is-rest .logo i {height:9%;background:#8e8e93}
 .is-ask .logo i {background:#ffb848;animation:breathe 1.5s infinite ease-in-out}
-@keyframes hear {from{height:18%}to{height:66%}}
-@keyframes wave {0%,60%,100%{height:22%}30%{height:62%}}
+@keyframes hear {from{transform:scaleY(.27)}to{transform:none}}
+@keyframes wave {0%,60%,100%{transform:scaleY(.355)}30%{transform:none}}
 @keyframes breathe {50%{opacity:.45}}
+.unseen *,.unseen *:before,.unseen *:after {animation-play-state:paused!important}
 
 header {position:sticky;z-index:20;top:0;height:52px;margin-bottom:-52px;display:flex;align-items:center;gap:var(--s6);padding:0 var(--side);color:var(--ink);transition:color .4s}
 header:before {content:"";position:absolute;z-index:-1;inset:0;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);opacity:0;transition:opacity .4s,background .4s}
@@ -98,7 +101,11 @@ li.held {position:relative;z-index:3;scale:1.03;transition:scale .3s var(--pop),
 :is(.who,.kinds,.looks,.pick):not(.slides) [aria-pressed=true] {background:var(--ink)!important;color:var(--bg)}
 
 /* ---- the film: the key stays, the page moves, and at the end there is a desk with a screen ---- */
-.film {height:520vh;height:520svh}
+.js .film {height:520vh;height:520svh}
+/* Without scripts it is a page to read. What needs one is not shown. */
+html:not(.js) :is(.screen,.acts,.try,.dim,#pill,#canvas,.scrub,.wave,.again,.phone,.wire,.who,.kinds,.wishes,.looks,.field,.mons,.shelf,.sayso,.game .bars,.level .no,#perpick,.route,.lens,.spots,.ask p,.learn button,#mouse) {display:none}
+html:not(.js) header:before {opacity:1}
+html:not(.js) .key {top:66%;width:330px;height:330px;margin:-165px 0 0 -165px;background:url(key.png) center/contain no-repeat}
 .pin {position:sticky;top:0;height:100vh;height:100svh;min-height:560px;overflow:hidden;text-align:center;perspective:1500px;background:var(--bg);--vh:max(100vh,560px);--zone:clamp(176px,25vh,236px);--mw:min(1360px,100vw - 48px,(var(--vh) - 84px - var(--zone))*1.6);--mh:calc(var(--mw)/1.6)}
 @supports(height:100svh) {.pin {--vh:max(100svh,560px)}}
 .dim {position:absolute;inset:0;background:radial-gradient(circle var(--r,1px) at 50% var(--y,60%),#000 87%,#0000)}
@@ -221,8 +228,7 @@ h1 span:nth-child(2) {--i:1} h1 span:nth-child(3) {--i:2} h1 span:nth-child(4) {
 .talks {margin-top:auto;padding-top:.8em;display:grid;gap:.45em;justify-items:start}
 .talks p {max-width:92%;padding:.46em .95em;border-radius:1.1em;background:var(--soft)}
 .talks .me {justify-self:end;background:var(--tx);color:var(--win)}
-.talks .logo {background:none;width:2.4em;height:1.36em;gap:.13em}
-.talks .logo i {width:.17em}
+.talks .logo {background:none;width:2.4em;height:1.36em}
 .chat .wb {display:grid;grid-template-columns:34% 1fr}
 .people {background:var(--soft);padding:.5em;transition:background .5s}
 .people li {padding:.55em .75em;border-radius:.5em}
@@ -265,8 +271,8 @@ h1 span:nth-child(2) {--i:1} h1 span:nth-child(3) {--i:2} h1 span:nth-child(4) {
 .apps .on:after {transform:translateX(-50%)}
 .apps .front:after {width:1.1em;background:var(--tx)}
 .tray {position:absolute;right:1.3em;display:flex;align-items:center;gap:.7em;font-size:.88em;font-variant-numeric:tabular-nums}
-.tray .logo {width:1.75em;height:1.75em;border-radius:.45em;gap:.11em}
-.tray .logo i {width:.15em}
+.tray .logo {width:1.75em;height:1.75em;border-radius:.45em}
+.tray .logo i {width:1.5px}
 .tray b {font-weight:500}
 .jobs {position:absolute;z-index:900;right:1.3%;bottom:20.5%;display:grid;gap:.5em;width:max(31%,15.5em)}
 .job {display:flex;align-items:center;gap:.6em;padding:.55em .8em .55em .5em;border-radius:.95em;background:#1d1d1f;color:#f5f5f7;box-shadow:0 1.2em 2.4em -1em #000000b3;overflow:hidden}
@@ -286,7 +292,7 @@ h1 span:nth-child(2) {--i:1} h1 span:nth-child(3) {--i:2} h1 span:nth-child(4) {
 .cap.away {opacity:0;transform:translate(-50%,60%) scale(.9);pointer-events:none}
 
 /* What to say: on both sides of the key. */
-.try {position:absolute;z-index:6;left:50%;bottom:0;width:var(--mw);margin-left:calc(var(--mw)/-2);height:calc(var(--vh) - 68px - var(--mh));display:grid;grid-template:1fr 38px/1fr var(--ks,170px) 1fr;gap:0 var(--s5);align-items:center;opacity:0;visibility:hidden;color:#a1a1a6}
+.try {position:absolute;z-index:6;left:50%;bottom:0;width:var(--mw);margin-left:calc(var(--mw)/-2);height:calc(var(--vh) - 68px - var(--mh));display:grid;grid-template:1fr 38px/minmax(0,1fr) var(--ks,170px) minmax(0,1fr);gap:0 var(--s5);align-items:center;opacity:0;visibility:hidden;color:#a1a1a6}
 .chips {display:grid;gap:6px;justify-items:end}
 .chips+.mid+.chips {justify-items:start}
 .chip {height:36px;padding:0 var(--s4);border-radius:var(--round);background:#1c1c1f;color:#a1a1a6;font-size:15px;font-weight:500;letter-spacing:-.012em;white-space:nowrap;transition:background .15s,color .15s,box-shadow .2s,transform .2s var(--out)}
@@ -341,7 +347,7 @@ section.crew {padding:0 var(--side) var(--section)}
 .tv .pill {position:absolute;z-index:3;left:50%;top:var(--s6);transform:translateX(-50%);background:#2a2a2e;max-width:calc(100% - var(--s6));transition:opacity .35s,transform .5s var(--pop)}
 .tv.quiet .pill {opacity:0;transform:translate(-50%,-14px) scale(.96)}
 #tvclock {position:absolute;z-index:3;right:calc(var(--s6) + 44px);bottom:var(--s5);font-size:15px;font-weight:500;color:#f5f5f7;font-variant-numeric:tabular-nums;line-height:22px}
-.scene {position:absolute;left:50%;bottom:0;width:max(100cqw,200cqh);aspect-ratio:2/1;transform:translateX(-50%)}
+.scene {position:absolute;left:50%;bottom:0;width:113%;width:max(100cqw,200cqh);aspect-ratio:2/1;transform:translateX(-50%)}
 .scene img {position:absolute;inset:0;width:100%;height:100%}
 .scene .moon {inset:0 auto auto 0;width:8.857%;height:auto;transform:translate(calc(520% + var(--t)*250%),calc(150% - var(--t)*75%));will-change:transform}
 .scene .train {inset:auto auto 35.43% 0;width:33.57%;height:auto;transform:translateX(calc(var(--t)*420% - 110%));will-change:transform}
@@ -373,7 +379,7 @@ section.crew {padding:0 var(--side) var(--section)}
 .scrub:focus-visible {outline:3px solid #a1a1a6;outline-offset:4px;border-radius:99px}
 .again {position:absolute;z-index:4;right:var(--s6);bottom:calc(var(--s5) - 5px);width:32px;height:32px;border-radius:50%;background:#ffffff1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5f5f7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18.5 12a6.5 6.5 0 1 1-2.2-4.9M18.6 4.6v3.2h-3.2'/%3E%3C/svg%3E") center/18px no-repeat;transition:background-color .2s}
 .again:hover {background-color:#ffffff38}
-.phone {position:absolute;z-index:2;right:11%;top:17%;bottom:calc(var(--s5) + 44px);width:clamp(200px,24.5vw,306px);border-radius:38px;overflow:hidden;background:#fff;color:#1d1d1f;padding:var(--s6) var(--s5);box-shadow:0 0 0 7px #000,0 0 0 8px #48484d;text-align:left;transform:translateY(135%);transition:transform 1s var(--out)}
+.phone {position:absolute;z-index:2;right:11%;top:17%;bottom:calc(var(--s5) + 44px);width:clamp(200px,24.5vw,306px);border-radius:38px;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;background:#fff;color:#1d1d1f;padding:var(--s6) var(--s5);box-shadow:0 0 0 7px #000,0 0 0 8px #48484d;text-align:left;transform:translateY(135%);transition:transform 1s var(--out)}
 .tv.ready .phone {transform:none}
 .phone b {display:block;font-size:clamp(22px,2.1vw,28px);font-weight:600;letter-spacing:-.035em}
 .phone small {display:block;margin-top:var(--s2);font-size:12.5px;line-height:1.35;color:#6e6e73;text-wrap:balance}
@@ -628,7 +634,7 @@ footer a:hover {text-decoration:underline}
  header.offers .carry {margin-left:auto}
  header {gap:var(--s4)}
  header .cta {margin-left:auto}
- .film {height:470svh}
+ .js .film {height:470svh}
  .go {gap:var(--s3) var(--s4)}
  #pill {font-size:18px}
  .act {top:15svh}
@@ -645,15 +651,17 @@ footer a:hover {text-decoration:underline}
  .chat .wb {grid-template-columns:30% 1fr}
  .next li:nth-child(n+2),.files li:nth-child(n+5) {display:none}
  .lanes li {grid-template-columns:1fr;grid-template-areas:"when" "say" "track" "note";gap:var(--s2)}
- .tv {aspect-ratio:4/5.4}
+ .tv {aspect-ratio:4/6.5}
+ .tv .scene {width:326%;width:max(100cqw,200cqh)}
  .tv .pill {top:var(--s4);left:var(--s4);right:var(--s4);transform:none;width:auto;max-width:none;font-size:15px;white-space:normal;border-radius:24px;line-height:1.3}
  .tv.quiet .pill {transform:translateY(-14px)}
  .tv.ready .board {opacity:0}
  .board {transition:opacity .4s}
  .board {left:var(--s4);top:auto;bottom:64px;transform:none;width:60%;padding:var(--s4)}
  .board ol {gap:var(--s2)}
- .phone {right:50%;margin-right:-40%;width:80%;top:22%;bottom:64px;padding:var(--s5) var(--s4);border-radius:28px}
+ .phone {left:0;right:0;margin:auto;width:min(80%,320px);top:20%;bottom:64px;padding:var(--s5) var(--s4);border-radius:28px}
  .phone li {min-height:42px}
+ .more {top:calc(var(--s5) - 2px);right:var(--s4)}
  .scrub {left:var(--s4);right:calc(var(--s4) + 96px);bottom:calc(var(--s4) - 11px)}
  .wave {left:var(--s4);width:calc(100% - var(--s4)*2 - 96px);bottom:calc(var(--s4) - 13px)}
  .wire {display:none}
@@ -664,12 +672,14 @@ footer a:hover {text-decoration:underline}
  .yours .grid {grid-template-columns:1fr}
  .yours .tile {min-height:0}
  .over {min-height:240px}
+ .name .field {margin-bottom:var(--s5)}
  .stage {aspect-ratio:4/4.6}
  .yours .start {grid-template:none;display:block}
  .sayso {margin-top:var(--s5)}
  .mons {margin-top:var(--s5);gap:var(--s2)}
  .shelf {gap:var(--s2)}
  .shelf i {width:calc(25% - 6px)}
+ .thing {font-size:clamp(11.5px,3.1vw,13px)}
  .game {grid-template-columns:1fr;justify-items:center;gap:var(--s6)}
  .bars {height:190px}
  .level {width:100%}
@@ -678,6 +688,17 @@ footer a:hover {text-decoration:underline}
  .faq h2 {position:static;margin-bottom:var(--s6)}
  .route {gap:var(--s2)}
  footer {flex-direction:column}
+}
+/* A small laptop: the sentences beside the key are a little lower, or they would touch the screen. */
+@media(min-width:861px) and (max-height:740px) {
+ .chips {gap:5px}
+ .chip {height:31px;font-size:14px}
+}
+/* A tablet: the phone's order of things, but not a phone's proportions. */
+@media(min-width:600px) and (max-width:860px) {
+ .tv {aspect-ratio:1}
+ .stage {aspect-ratio:3/2}
+ .over {min-height:340px}
 }
 .calm {scroll-behavior:auto}
 .calm .film {height:290vh;height:290svh}

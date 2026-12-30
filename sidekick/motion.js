@@ -81,7 +81,7 @@ const Move = (() => {
 
   /* ---- digits ---- They roll like the wheels of a meter; everything between them stands still. */
   const meters = new WeakMap(), HIGH = 1.34;
-  const isDigit = c => c >= "0" && c <= "9";
+  const isDigit = c => c >= "0" && c <= "9", meter = el => { const m = meters.get(el); return m && m.box.parentNode === el ? m : null; };          // none if something else has been written there since
   function part(c, size) {
     const el = document.createElement("x-c"), p = {c, el, wheel: isDigit(c)};        // names of their own: no rule of the page is meant for them
     if (!p.wheel) { el.textContent = c; return p; }
@@ -96,13 +96,13 @@ const Move = (() => {
     return p;
   }
   function roll(el, text, way = 0) {
-    text = String(text); let m = meters.get(el);
+    text = String(text); let m = meter(el);
     const sizes = /^\d\d:\d\d$/.test(text) ? [3, 10, 0, 6, 10] : [];
     if (!m) {
       const read = document.createElement("span"), box = document.createElement("span"); read.className = "vh"; box.className = "digits"; box.setAttribute("aria-hidden", "true");
-      const old = el.textContent.trim(); el.replaceChildren(read, box); m = {text: old, parts: [...old].map((c, i) => part(c, sizes[i] || 10)), read, box}; box.append(...m.parts.map(p => p.el)); read.textContent = old; meters.set(el, m);
+      const old = el.textContent.trim(); el.replaceChildren(read, box); m = {text: old, parts: [...old].map((c, i) => part(c, sizes[i] || 10)), read, box}; box.append(...m.parts.map(p => p.el)); read.textContent = old; meters.set(el, m); said.delete(el);
     }
-    if (m.text === text) return;
+    if (m.text === text) return; said.delete(el);
     if (!way) { const n = t => +t.replace(/[^\d.]/g, "") || 0; way = n(text) >= n(m.text) ? 1 : -1; }
     m.text = m.read.textContent = text;
     const A = m.parts, off = text.length - A.length, next = [], fresh = [];
@@ -115,11 +115,11 @@ const Move = (() => {
     if (!calm()) for (const p of fresh) { const w = p.el.getBoundingClientRect().width; p.el.animate([{width: 0, opacity: 0}, {width: w + "px", opacity: 1}], curve(.4, .95)); }
   }
 
-  const read = el => meters.get(el)?.text ?? el.textContent;
+  const read = el => meter(el)?.text ?? el.textContent;
 
   /* ---- words ---- Those that stay glide to their new place, new ones come up, old ones go. */
   const said = new WeakMap();
-  const text = el => said.get(el) ?? el.textContent;
+  const text = el => said.get(el) ?? read(el);
   function words(el, next, plain = false) {
     const was = text(el); said.set(el, next); el.classList.add("tx"); if (was === next) return;
     if (plain || calm() || !el.offsetParent) { el.textContent = next; return; }
@@ -203,14 +203,14 @@ const Move = (() => {
       list.addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); }, {capture: true, once: true}); setTimeout(() => list.dispatchEvent(new Event("click")), 0);      // letting go is not a click
       if (!back && c.to !== c.from) done?.();
     };
-    let taken = null;
+    let taken = null, moves = false;
     list.addEventListener("keydown", e => {
       const g = e.target.closest(".grip"); if (!g) return; const li = g.closest("li"), i = rows().indexOf(li), name = li.dataset.name || li.textContent.trim();
       if (e.key === " " || e.key === "Enter") { e.preventDefault(); taken = taken === li ? null : li; li.classList.toggle("held", taken === li); say.textContent = taken ? `${name}: taken. Up and down move it.` : `${name}: put down in place ${i + 1}.`; }
       else if (e.key === "Escape" && taken) { taken.classList.remove("held"); taken = null; }
-      else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && taken === li) { e.preventDefault(); const to = clamp(i + (e.key === "ArrowUp" ? -1 : 1), 0, rows().length - 1); if (to !== i) { flip(rows, () => put(li, to)); g.focus(); say.textContent = `Place ${to + 1} of ${rows().length}.`; done?.(); } }
+      else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && taken === li) { e.preventDefault(); const to = clamp(i + (e.key === "ArrowUp" ? -1 : 1), 0, rows().length - 1); if (to !== i) { moves = true; flip(rows, () => put(li, to)); g.focus({preventScroll: true}); moves = false; li.scrollIntoView({block: "nearest"}); say.textContent = `Place ${to + 1} of ${rows().length}.`; done?.(); } }
     });
-    list.addEventListener("focusout", () => { taken?.classList.remove("held"); taken = null; });
+    list.addEventListener("focusout", () => { if (moves) return; taken?.classList.remove("held"); taken = null; });
   }
 
   /* ---- a button that works ---- Its words shrink into the five bars, and come back as what has been done. */

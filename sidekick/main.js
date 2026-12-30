@@ -22,9 +22,15 @@ $$("[data-download]").forEach(a => {
 
 /* first.js has looked whether this visitor wants movement. Here it can be changed. */
 let calm = Motion.quiet();
-function settle() { calm = Motion.quiet(); root.classList.toggle("calm", calm); $("#move").hidden = !Motion.less.matches && !calm; $("#move").textContent = calm ? "Turn animations on" : "Turn animations off"; }
-$("#move").onclick = () => { Motion.set(calm ? "on" : "off"); settle(); measure(); at = -1; wake(); };
-Motion.less.addEventListener("change", settle); settle();
+function settle(first) {
+  const q = first ? 0 : where(), stay = first || seen ? null : document.elementFromPoint(innerWidth / 2, innerHeight / 2), y = stay?.getBoundingClientRect().top;
+  calm = Motion.quiet(); root.classList.toggle("calm", calm); $("#move").hidden = !Motion.less.matches && !calm; $("#move").textContent = calm ? "Turn animations on" : "Turn animations off"; if (first) return;
+  measure(); at = -1; root.style.overflowAnchor = "none";                            // the film is shorter without movement, and nobody should be somewhere else because of that
+  if (stay) scrollBy({top: stay.getBoundingClientRect().top - y, behavior: "instant"}); else if (q > .3) scrollTo({top: calm ? H : long * 3.5 / END + 1, behavior: "instant"});
+  requestAnimationFrame(() => { root.style.overflowAnchor = ""; }); wake(); bar(); dispatchEvent(new Event("motion"));       // desk.js and page.js stop or start what has to do with it
+}
+$("#move").onclick = () => { Motion.set(calm ? "on" : "off"); settle(); };
+Motion.less.addEventListener("change", () => settle()); settle(true);
 
 /* ---- the key ---- */
 const pin = $("#pin"), button = $("#key"), canvas = $("#canvas"), key = makeKey(canvas), screen = $("#screen"), tryit = $("#try");
@@ -90,7 +96,7 @@ function stage(q) {
   for (const e of [pill, $("#under")]) see(e, 1 - f(.03, .22));
   from(acts[0], .74, .98, 1.56, 1.76); from(acts[1], 1.86, 2.04, 2.36, 2.52); from(acts[2], 2.54, 2.66, 2.84, 3.0);
   const phrase = pc.label("start"), n = Math.round(f(2.06, 2.46) * phrase.length);                    // it is said while they scroll through "Say it."
-  see(said, leaping ? 0 : f(1.96, 2.1) * (1 - f(2.86, 3.02))); $("#saidwords").textContent = `“${phrase.slice(0, n)}”`; said.className = "pill said " + (q < 2.56 ? "is-hear" : "is-think");
+  see(said, leaping ? 0 : f(1.96, 2.1) * (1 - f(2.86, 3.02))); $("#saidwords").textContent = `“${phrase.slice(0, n)}”`; said.className = "pill said " + (said.style.visibility === "hidden" ? "" : q < 2.56 ? "is-hear" : "is-think");
   const o = f(2.88, 3.2); see(screen, o); screen.style.transform = `translateY(${((1 - o) * -34).toFixed(1)}px) scale(${(.955 + .045 * o).toFixed(4)})`;
   see(tryit, f(3.16, 3.34));
   if (q > 3.1 && !begun) { begun = true; pc.play("start"); }
@@ -205,7 +211,7 @@ const tune = {
 };
 
 /* ---- the small PC, and what stands beside the key ---- */
-const hint = $("#hint"), pc = makeDesk(screen, {calm: () => calm, tune, changed: hints});
+const hint = $("#hint"), pc = makeDesk(screen, {calm: () => calm, seen: () => seen, tune, changed: hints});
 for (const [i, id] of pc.chips.entries()) {
   const b = Object.assign(document.createElement("button"), {type: "button", className: "chip"}); b.dataset.id = id;
   b.onclick = async () => { if (held) return; press(id); await wait(560); release(); };
@@ -220,7 +226,7 @@ let invite;
 function later() { clearTimeout(invite); invite = setTimeout(() => { if (!held && front()) caption(ear ? "Hold the key and talk" : `Hold for “${pc.label(pc.next())}”`); }, 4200); }
 
 /* ---- hold, talk, let go ---- */
-let text = "", typer, ear = null, heard = "", downAt = 0, chosen = "";
+let text = "", typer, ear = null, heard = "", downAt = 0, chosen = "", by = "";          // by: the key on the keyboard that holds it
 const show = t => front() ? caption(t ? `“${t}”` : "…", "hear") : pc.hear(t);
 function press(id) {
   if (held || leaping || !(front() || there())) return;
@@ -244,7 +250,7 @@ async function act(id, spoken) {
   if (id) pc.play(id); else if (spoken) pc.cant(); else pc.unheard();
 }
 function cancel() {                                           // the finger wanted to scroll, not to talk
-  if (!held) return;
+  by = ""; if (!held) return;
   held = false; pin.classList.remove("hearing"); root.classList.remove("held"); clearInterval(typer); tune.quiet(false); if (ear) { const e = ear; ear = null; e.abort(); ear = e; }
   if (front()) { caption("Hold the key"); later(); } else pc.unsaid();
   wake();
@@ -256,11 +262,11 @@ button.addEventListener("contextmenu", e => e.preventDefault());
 button.addEventListener("click", async e => { if (e.detail === 0 && !held) { press(); await wait(700); release(); } });
 addEventListener("keydown", e => {
   if (e.key === "Tab") root.classList.add("tabbed");
-  if (!seen || e.repeat || e.code !== "ControlRight" && !(e.code === "Space" && e.target === button)) return;
+  if (!seen || e.repeat || held || e.code !== "ControlRight" && !(e.code === "Space" && e.target === button)) return;
   if (e.code === "Space") e.preventDefault();
-  press();
+  by = e.code; press();
 });
-addEventListener("keyup", e => { if (e.code === "ControlRight" || e.code === "Space" && e.target === button) { e.preventDefault(); release(); } });
+addEventListener("keyup", e => { if (e.code !== by) return; by = ""; e.preventDefault(); release(); });          // wherever the focus is by now
 addEventListener("blur", cancel);
 addEventListener("pointerdown", () => root.classList.remove("tabbed"));
 document.addEventListener("visibilitychange", () => { if (document.hidden) { cancel(); tune.stop(); } else wake(); });
@@ -268,7 +274,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { can
 /* Their own voice, if they like: the speech service of their browser, never ours. */
 const Ear = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (Ear) {
-  const mic = $("#mic"), note = $("#micnote"), off = why => { ear = null; mic.setAttribute("aria-pressed", "false"); $("span", mic).textContent = "Use my own voice"; note.textContent = why || ""; held = false; pin.classList.remove("hearing"); hints(); };
+  const mic = $("#mic"), note = $("#micnote"), off = why => { const e = ear; ear = null; if (e) { e.onresult = e.onend = e.onerror = null; try { e.abort(); } catch {} } cancel(); mic.setAttribute("aria-pressed", "false"); $("span", mic).textContent = "Use my own voice"; note.textContent = why || ""; hints(); };
   mic.hidden = false;
   mic.onclick = () => {
     if (ear) return off();

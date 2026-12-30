@@ -9,6 +9,12 @@ function makeDesk(screen, env) {
   let run = 0, z = 10, question = null, asked = "", follow = null, turn = 0, who = "Claude", name = "Sidekick", dark = false, locked = false, rolling = 0, moving = 0, busy = false, away = 0;
   const step = ms => new Promise((ok, no) => { const me = run; setTimeout(() => me === run ? ok() : no(STOP), env.calm() ? Math.min(ms, 140) : ms); });
 
+  /* What goes on in the background has a clock of its own and carries on, whatever else is said. What it has to tell waits until nobody is talking. */
+  const aside = new Map();
+  const pace = id => { const me = Symbol(id); aside.set(id, me); return ms => new Promise((ok, no) => { setTimeout(() => aside.get(id) === me ? ok() : no(STOP), env.calm() ? Math.min(ms, 140) : ms); }); };
+  const beside = go => { go().catch(e => { if (e !== STOP) throw e; }); };
+  async function tell(rest, text, then) { while (busy || question || cap.classList.contains("is-hear")) await rest(250); say(text); follow = then; env.changed(); }
+
   /* ---- the caption: resting dots, listening, a wave while it works, the mark when it is done, amber when a yes counts ---- */
   function say(text, state = "done", ask) {
     clearTimeout(away);
@@ -103,12 +109,12 @@ function makeDesk(screen, env) {
     w.style.setProperty("--x", (x / W * 100).toFixed(2)); w.style.setProperty("--y", (y / H * 100).toFixed(2)); requestAnimationFrame(follows);
   }
   wins.addEventListener("pointerdown", e => {
-    const w = e.target.closest(".w"); if (!w || e.button) return; raise(w); if (!e.target.closest(".wt") || e.target.closest("[data-do]")) return;
+    const w = e.target.closest(".w"); if (!w || e.button || took) return; raise(w); if (!e.target.closest(".wt") || e.target.closest("[data-do]")) return;
     const o = wins.getBoundingClientRect(), r = w.getBoundingClientRect(); e.preventDefault(); wins.setPointerCapture(e.pointerId);
-    took = {w, on: false, left: o.left, top: o.top, W: o.width, H: o.height, x: e.clientX - o.left, y: e.clientY - o.top, x0: e.clientX, y0: e.clientY, at: (e.clientX - r.left) / r.width, deep: e.clientY - r.top, vx: 0, vy: 0, t: e.timeStamp, slot: null};
+    took = {w, id: e.pointerId, on: false, left: o.left, top: o.top, W: o.width, H: o.height, x: e.clientX - o.left, y: e.clientY - o.top, x0: e.clientX, y0: e.clientY, at: (e.clientX - r.left) / r.width, deep: e.clientY - r.top, vx: 0, vy: 0, t: e.timeStamp, slot: null};
   });
   wins.addEventListener("pointermove", e => {
-    if (!took) return; const x = e.clientX - took.left, y = e.clientY - took.top;
+    if (took?.id !== e.pointerId) return; const x = e.clientX - took.left, y = e.clientY - took.top;
     if (!took.on) {
       if (Math.hypot(e.clientX - took.x0, e.clientY - took.y0) < 5) return; took.on = true; moving++; const [w, h] = FREE(), el = took.w; el.classList.add("held2");
       if (el.dataset.slot !== "free") { el.style.setProperty("--w", w); el.style.setProperty("--h", h); el.dataset.slot = "free"; } took.tilt = new Move.Spring(0, a => { el.style.rotate = a.toFixed(2) + "deg"; }, .35, .6); requestAnimationFrame(follows);
@@ -117,12 +123,12 @@ function makeDesk(screen, env) {
     show(x < took.W * .05 ? "left" : x > took.W * .95 ? "right" : y < took.H * .035 ? "full" : null);
   });
   function letGo(e) {
-    if (!took) return; const t = took, {w, slot} = t; took = null; shade.classList.remove("on"); if (!t.on) return; clearTimeout(t.still); t.tilt.to(0); void w.offsetWidth; w.classList.remove("held2");
+    if (took?.id !== e.pointerId) return; const t = took, {w, slot} = t; took = null; shade.classList.remove("on"); if (!t.on) return; clearTimeout(t.still); t.tilt.to(0); void w.offsetWidth; w.classList.remove("held2");
     if (slot) { const other = [...up.values()].filter(o => o !== w).sort((a, b) => b.style.zIndex - a.style.zIndex)[0], half = slot === "left" ? "right" : "left"; if (slot !== "full" && other && other.dataset.slot !== half) place(other, half); place(w, slot); return; }
     const far = e.timeStamp - t.t > 80 ? 0 : 110, x = (t.x + t.vx * far - t.at * w.offsetWidth) / t.W * 100, y = (t.y + t.vy * far - t.deep) / t.H * 100, [fw, fh] = [w.offsetWidth / t.W * 100, 100];
     w.style.setProperty("--x", Move.clamp(x, -fw * .4, 100 - fw * .6).toFixed(2)); w.style.setProperty("--y", Move.clamp(y, .6, fh - 9).toFixed(2));
   }
-  wins.addEventListener("pointerup", letGo); wins.addEventListener("pointercancel", letGo);
+  for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) wins.addEventListener(n, letGo);
   const whole = w => place(w, w.dataset.slot === "full" ? "mid" : "full");
   wins.addEventListener("dblclick", e => { const w = e.target.closest(".w"); if (w && e.target.closest(".wt") && !e.target.closest("[data-do]")) whole(w); });
   wins.addEventListener("click", e => {
@@ -137,7 +143,7 @@ function makeDesk(screen, env) {
   });
   /* The video goes on, and its watch with it. */
   let watched = 192;
-  setInterval(() => { const v = $(".vid.plays"); if (!v || document.hidden || env.calm()) return; watched++; Move.roll($("u", v), `${watched / 60 | 0}:${String(watched % 60).padStart(2, "0")}`, 1); }, 1000);
+  setInterval(() => { const v = $(".vid.plays"); if (!v || document.hidden || env.calm() || !env.seen()) return; watched++; Move.roll($("u", v), `${watched / 60 | 0}:${String(watched % 60).padStart(2, "0")}`, 1); }, 1000);
 
   /* ---- what goes on in the background stands in the corner until it is ready ---- */
   function job(id, title, note) {
@@ -145,7 +151,7 @@ function makeDesk(screen, env) {
     if (!j) { j = make(`<div class="job" data-id="${id}"><span class="logo" aria-hidden="true">${BARS}</span><p><b></b><small></small></p><button type="button" hidden>Show</button></div>`); Move.flip(() => jobs.children, () => jobs.append(j), {come: {opacity: 0, translate: "40px 0", scale: ".94"}}); }
     const b = $("button", j), set = t => Move.words($("small", j), t);
     $("b", j).textContent = title; set(note); j.classList.add("busy"); b.hidden = true;
-    return {note: set, ready(t, then) { j.classList.remove("busy"); set(t); b.hidden = false; Move.from(b, {opacity: 0, scale: ".5"}, .42, .6); b.onclick = () => play(then); }};
+    return {note: set, ready(t, then) { j.classList.remove("busy"); set(t); b.hidden = false; Move.from(b, {opacity: 0, scale: ".5"}, .42, .6); b.onclick = () => { aside.delete(id); play(then); }; }};
   }
   const mins = t => +t.slice(0, 2) * 60 + +t.slice(3);
   function roll(to, ms) {
@@ -154,8 +160,8 @@ function makeDesk(screen, env) {
     requestAnimationFrame(function f(t) { if (me !== rolling) return; const m = Math.min(1, (t - began) / ms); show(Math.round(from + (end - from) * m)); if (m < 1) requestAnimationFrame(f); });
   }
   function glide(pg) {
-    const me = ++moving; let last = performance.now();
-    requestAnimationFrame(function f(t) { if (me !== moving || !pg.isConnected) return; pg.scrollTop += Math.min(50, t - last) * .045; last = t; if (pg.scrollTop + pg.clientHeight >= pg.scrollHeight - 1) pg.scrollTop = 0; requestAnimationFrame(f); });
+    const me = ++moving; let last = performance.now(), at = pg.scrollTop;                      // kept here: read back it is a whole number, and on a quick screen a step is less than half a pixel
+    requestAnimationFrame(function f(t) { if (me !== moving || !pg.isConnected || env.calm()) return; if (!env.seen()) return void setTimeout(requestAnimationFrame, 400, f); if (Math.abs(pg.scrollTop - at) > 2) at = pg.scrollTop; at += Math.min(50, t - last) * .045; last = t; if (at + pg.clientHeight >= pg.scrollHeight - 1) at = 0; pg.scrollTop = at; requestAnimationFrame(f); });
     return me;
   }
 
@@ -180,31 +186,32 @@ function makeDesk(screen, env) {
     }},
     train: {say: "Find me a train to Leeds.", hear: /train|leeds|ticket/, async run() {
       say("Looking. Carry on.");
-      const j = job("train", "Train to Leeds", "Looking at three sites");
-      await step(1500); j.note("Comparing the prices"); await step(1500);
-      j.ready("10:20 for £18.00", "show"); say("Found one. 10:20 from King’s Cross, £18."); follow = "show";
+      const j = job("train", "Train to Leeds", "Looking at three sites"), rest = pace("train");
+      beside(async () => { await rest(1500); j.note("Comparing the prices"); await rest(1500); j.ready("10:20 for £18.00", "show"); await tell(rest, "Found one. 10:20 from King’s Cross, £18.", "show"); });
     }},
     show: {say: "Show me.", hear: /show|see it|open it/, async run() {
       browse("Trains", "full"); await step(420); $(".rows .best")?.classList.add("hit"); say("The cheapest one before noon."); follow = "circle";
     }},
     circle: {say: "Circle the cheapest.", hear: /circle|cheap|price/, async run() {
-      if (!$(".rows")) { browse("Trains", "full"); await step(420); }
+      if (!$(".rows")) { browse("Trains", "full"); await step(420); if (!$(".rows")) browse("Trains", "full"); }         // they may have gone to another tab meanwhile
       const b = $(".rows .best b"); $("svg", b)?.remove(); $(".rows .best").classList.add("hit");
       b.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 100 60" preserveAspectRatio="none"><path pathLength="1" d="M84 13C64 1 20 1 7 24S24 58 52 58 98 46 95 25 66 2 38 6"/></svg>`);
       await step(900); say("Circled, and copied for you to paste.");
     }},
     build: {say: "Build me a reminders app.", hear: /build|\bapp\b|remind|make me/, async run() {
       close("app"); say(`On it. ${who} is building it. Carry on.`);
-      const j = job("build", "Reminders app", `${who} is planning it`); thread("Reminders app", "Planning", 0); let at = 0;
-      for (const [note, time] of [["building the list", "20:52"], ["adding the reminders", "21:37"], ["testing it", "22:18"]]) { await step(1150); j.note(`${who} is ${note}`); thread("Reminders app", note[0].toUpperCase() + note.slice(1), ++at); roll(time, 900); }
-      await step(1250); roll("22:31", 500); j.ready("Ready to look at", "app"); thread("Reminders app", "Ready to look at", 4);
-      say("Your reminders app is ready. Want to see it?"); follow = "app";
+      const j = job("build", "Reminders app", `${who} is planning it`), rest = pace("build"); thread("Reminders app", "Planning", 0);
+      beside(async () => {
+        let at = 0; for (const [note, time] of [["building the list", "20:52"], ["adding the reminders", "21:37"], ["testing it", "22:18"]]) { await rest(1150); j.note(`${who} is ${note}`); thread("Reminders app", note[0].toUpperCase() + note.slice(1), ++at); roll(time, 900); }
+        await rest(1250); roll("22:31", 500); j.ready("Ready to look at", "app"); thread("Reminders app", "Ready to look at", 4);
+        await tell(rest, "Your reminders app is ready. Want to see it?", "app");
+      });
     }},
     app: {say: "Show me.", async run() { open("app", "tall"); await step(200); say("Here it is. Tick one off."); }},
     ask: {say: () => `Ask ${threads[0].by} how long it needs.`, hear: /how long|hows it going|how is it going|ask (claude|codex|gemini|deepseek)|ready yet/, async run() {
       const t = threads[0], over = t.at >= t.steps.length;
       if (!up.has("t3")) { browse("YouTube", "left"); await step(180); open("t3", "right"); await step(420); } else raise(up.get("t3"));
-      say(`Asking ${t.by}.`, "think"); const w = up.get("t3"), talks = $(".talks", w), rows = () => talks.children, put = html => { const m = make(html); Move.flip(rows, () => { talks.append(m); while (talks.children.length > 2) talks.firstElementChild.remove(); }, {come: {opacity: 0, translate: "0 16px", scale: ".92"}}); return m; };
+      say(`Asking ${t.by}.`, "think"); const w = up.get("t3") || open("t3", "right"), talks = $(".talks", w), rows = () => talks.children, put = html => { const m = make(html); Move.flip(rows, () => { talks.append(m); while (talks.children.length > 2) talks.firstElementChild.remove(); }, {come: {opacity: 0, translate: "0 16px", scale: ".92"}}); return m; };
       await step(260); put(`<p class="me">How long will it take?</p>`); await step(520);
       const a = put(`<p class="is-think">${`<span class="logo">${BARS}</span>`}</p>`); await step(1100); a.className = ""; a.textContent = over ? "It’s finished. You can look at it." : "About eight minutes. Two checks left."; Move.from(a, {opacity: .3, scale: ".96"}, .4, .7);
       say(over ? `${t.by} says it’s finished.` : `${t.by} says: about eight minutes.`);
@@ -213,9 +220,13 @@ function makeDesk(screen, env) {
     stop: {say: "Stop.", fast: true, hear: /stop|pause|quiet|enough|silence/, async run() { const was = gliding === moving || env.tune.on; env.tune.stop(); moving++; say(was ? "Stopped." : "Nothing to stop."); }},
     invoice: {say: "Where’s my invoice?", hear: /invoice|file|where/, async run() { const w = open("files", "mid"); w.classList.remove("found"); await step(650); w.classList.add("found"); say("Found it, in Downloads."); }},
     lights: {say: () => dark ? "Turn the lights on." : "Turn the lights off.", fast: true, hear: /light|dark|night|bright/, async run() { dark = !dark; screen.classList.toggle("dark", dark); say(dark ? "Lights off." : "Lights on."); }},
-    scroll: {say: "Scroll until I say stop.", hear: /scroll/, async run() { const w = browse("X", "full"); await step(300); gliding = glide($(".pg", w)); say("Scrolling. Say stop when you’ve had enough."); follow = "stop"; }},
+    scroll: {say: "Scroll until I say stop.", hear: /scroll/, async run() {
+      const pg = $(".pg", browse("X", "full")); await step(300);
+      if (env.calm()) { pg.scrollTop += pg.clientHeight * .8; return say("One page down. With animations on, it goes on until you say stop."); }
+      gliding = glide(pg); say("Scrolling. Say stop when you’ve had enough."); follow = "stop";
+    }},
     close: {say: "Close everything and lock the PC.", hear: /close|lock|bye|good night/, async run() {
-      env.tune.stop(); moving++;
+      env.tune.stop(); moving++; aside.clear(); rolling++;
       for (const a of [...up.keys()]) { close(a); await step(110); }
       $$(".job").forEach(j => j.remove()); tabs = []; await step(380); locked = true; screen.classList.add("locked"); say("Locked. Good night.");
     }},
@@ -234,8 +245,7 @@ function makeDesk(screen, env) {
       if (!sc.fast) { say("", "think"); await step(440); }
       await sc.run(q);
       if (ORDER.includes(id)) turn = ORDER.indexOf(id) + 1;
-    } catch (e) { if (e !== STOP) throw e; }
-    if (me === run) { busy = false; env.changed(); }
+    } catch (e) { if (e !== STOP) { if (me === run) say("That went wrong. Say it again?"); throw e; } } finally { if (me === run) { busy = false; env.changed(); } }
   }
   /* Words of their own: the nearest thing this small PC can do. */
   function match(said) {

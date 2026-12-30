@@ -99,7 +99,7 @@ function makePanel(el, {name = "Sidekick", renamed, moves, movement = 0} = {}) {
       ways: [{id: 4, t: "Open Calculator", h: ""}, {id: 5, t: "Open a new tab", h: "Ctrl+T opens a new tab"}, {id: 6, t: "Open YouTube and scroll down", h: "Open youtube.com. Scroll down"}],
     },
   };
-  let nextId = 20, undoTimer = 0, undoEl = null, menuEl = null, sheetEl = null, capRef = null, tourRef = null, edRef = null;
+  let nextId = 20, undoTimer = 0, undoEl = null, menuEl = null, sheetEl = null, capRef = null, tourRef = null, edRef = null, moveRef = null, closing = false;
   const sub = s => s.replace(/\{name\}/g, st.name).replace(/\{key\}/g, KEYS[st.talkKey]);
   const rName = r => r.own ? `${st.name} start` : r.name;
   const litBars = () => st.tour.levels.map(l => l.steps.filter(s => s.done).length / l.steps.length);
@@ -290,9 +290,9 @@ function makePanel(el, {name = "Sidekick", renamed, moves, movement = 0} = {}) {
     undoTimer = setTimeout(() => { bar.remove(); undoEl = null; }, 4000);
   }
   function closeWindow() {
-    if (st.closed) return; closeMenu(); sheetEl?.remove(); undoEl?.remove();
+    if (st.closed || closing) return; closing = true; closeMenu(); sheetEl?.remove(); undoEl?.remove();
     const finish = () => {
-      st.closed = true; el.classList.add("p-closed"); side.hidden = main.hidden = winBtns.hidden = true;
+      closing = false; st.closed = true; el.classList.add("p-closed"); side.hidden = main.hidden = winBtns.hidden = true;
       const b = h("button", "p-reopen", "Open it again");
       b.onclick = () => { b.remove(); st.closed = false; el.classList.remove("p-closed"); side.hidden = main.hidden = winBtns.hidden = false; placeNav(true); Move.from(el, {opacity: 0, scale: ".94"}, .26, .84); };
       el.append(b); Move.from(b, {opacity: 0, scale: ".92"}, .24, .85); b.focus();
@@ -423,9 +423,9 @@ function makePanel(el, {name = "Sidekick", renamed, moves, movement = 0} = {}) {
       seg.append(thumb);
       const sx = new Move.Spring(2, v => { thumb.style.left = v.toFixed(1) + "px"; }, .24, .82, .1), sw = new Move.Spring(60, v => { thumb.style.width = v.toFixed(1) + "px"; }, .24, .82, .1);
       const btns = it.opts.map((o, i) => { const b = h("button", "", o, {role: "radio", "aria-checked": i === it.at}); seg.append(b); return b; });
-      const pick = (n, snap) => { st[it.id] = n; if (!snap && it.id === "movement") moves?.(n); btns.forEach((b, i) => b.setAttribute("aria-checked", String(i === n))); sx[snap ? "set" : "to"](btns[n].offsetLeft); sw[snap ? "set" : "to"](btns[n].offsetWidth); };
+      const pick = (n, snap, told) => { st[it.id] = n; if (!snap && !told && it.id === "movement") moves?.(n); btns.forEach((b, i) => b.setAttribute("aria-checked", String(i === n))); sx[snap ? "set" : "to"](btns[n].offsetLeft); sw[snap ? "set" : "to"](btns[n].offsetWidth); };
       btns.forEach((b, i) => { b.onclick = () => pick(i, false); b.onkeydown = radioKey(btns, i, n => pick(n, false)); });
-      requestAnimationFrame(() => pick(st[it.id], true)); end.append(seg); r.append(end);
+      if (it.id === "movement") moveRef = pick; new ResizeObserver(() => { if (seg.isConnected) pick(st[it.id], true); }).observe(seg); end.append(seg); r.append(end);
     } else if (it.k === "slider") {
       const {r} = mkRow(it.t, it.h), end = h("div", "p-end"), wrap = h("div", "p-slider-wrap"), pct = h("span", "p-slider-pct", `${it.val} %`);
       const sl = h("div", "p-slider", null, {tabindex: 0, role: "slider", "aria-label": it.t, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": it.val}), tr = h("div", "p-track"), fl = h("i"), kn = h("div", "p-knob");
@@ -445,7 +445,7 @@ function makePanel(el, {name = "Sidekick", renamed, moves, movement = 0} = {}) {
       const paint = () => { pill.style.left = px.toFixed(1) + "px"; pill.style.top = py.toFixed(1) + "px"; pill.style.transform = `translate(-50%,-50%) scale(${sc.toFixed(3)})`; };
       capRef = {sky, pill, txt, sx: new Move.Spring(px, v => { px = v; paint(); }, .32, .8, .2), sy: new Move.Spring(py, v => { py = v; paint(); }, .32, .8, .2), sc: new Move.Spring(sc, v => { sc = v; paint(); }, .26, .78, .003)};
       sky.onpointermove = e => { if (st.cap.place !== 2) return; const b = sky.getBoundingClientRect(); capRef.sx.to(Move.clamp(e.clientX - b.left, 90, b.width - 90)); capRef.sy.to(Move.clamp(e.clientY - b.top, 30, b.height - 30)); };
-      requestAnimationFrame(() => updateSample(true));
+      new ResizeObserver(() => { if (capRef?.sky === sky) updateSample(true); }).observe(sky);
     } else if (it.k === "styles") {
       const grid = h("div", "p-styles", null, {role: "radiogroup", "aria-label": "Style"}); grid.dataset.item = String(idx);
       const btns = STYLES.map(s => { const b = h("button", "p-style", null, {role: "radio", "aria-checked": st.cap.style === s}); b.append(h("span", `p-aa p-aa-${s}`, "Aa"), h("span", "p-style-l", s[0].toUpperCase() + s.slice(1))); grid.append(b); return b; });
@@ -545,15 +545,14 @@ function makePanel(el, {name = "Sidekick", renamed, moves, movement = 0} = {}) {
         newInp.value = ""; ul.append(li); st.ed.lines = [...ul.querySelectorAll("input")].map(i => i.value);
         const inp = li.querySelector("input"); inp.focus(); inp.setSelectionRange(pos, pos);
       };
-      Move.sort(ul, () => { st.ed.lines = [...ul.querySelectorAll("input")].map(i => i.value); });
       card.append(h("label", "p-ed-lbl", "When I say"), nInp, h("div", "p-ed-lbl", "Do this, one thing on each line"), ul, newRow, act);
-      root.append(hr, card); edRef = {head, nInp, ul, act}; renderEditor();
+      root.append(hr, card); Move.sort(ul, () => { st.ed.lines = [...ul.querySelectorAll("input")].map(i => i.value); }); edRef = {head, nInp, ul, act}; renderEditor();
     }
   }
 
   /* ---- render current page ---- */
   function renderPage(animate, glowIdx) {
-    closeMenu(); capRef = null; tourRef = null; edRef = null;
+    closeMenu(); capRef = null; tourRef = null; edRef = null; moveRef = null;
     const pg = pages()[st.page], wrap = h("div", "p-page"), ctx = {card: null};
     if (!["hero", "tour"].includes(pg.items[0]?.k)) wrap.append(h("h1", "p-h1", pg.name));
     pg.items.forEach((it, i) => drawItem(tourRef && i > 0 ? tourRef.lists : wrap, it, i, ctx));
@@ -580,6 +579,7 @@ function makePanel(el, {name = "Sidekick", renamed, moves, movement = 0} = {}) {
       const idx = initPages.findIndex(p => p.name.toLowerCase() === String(page || "").trim().toLowerCase());
       if (idx < 0) return; if (st.closed) el.querySelector(".p-reopen")?.click(); openPage(idx);
     },
+    movement(n) { if (n === st.movement) return; st.movement = n; moveRef?.(n, false, true); },
     name(text) {
       const next = String(text || "").trim() || "Sidekick"; if (next === st.name) return;
       st.name = next; if (!st.closed) renderPage(false);

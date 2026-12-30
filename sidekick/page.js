@@ -2,11 +2,15 @@
 /* Everything below the film. Each part stands by itself; how things move is in motion.js. */
 {
 const {Spring, roll, words: change, flip, choice, burst, press: works} = Move;
+const changes = run => addEventListener("motion", run);                     // they have switched the animations on or off
 const near = (el, run, at = .5) => new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); run(); } }, {threshold: at}).observe(el);
 const make = (html, tag = "template") => { const t = document.createElement(tag); t.innerHTML = html; return t.content.firstElementChild; };
 const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 /* A caption says something: its bars show how it is meant, its words change, and it becomes as wide as they are. */
 const tell = (pill, el, text, state = "done", plain) => { pill.className = pill.className.replace(/\bis-\w+/, "is-" + state); Move.caption(pill, el, text, plain); };
+
+/* What is out of sight stands still. */
+{ const eye = new IntersectionObserver(l => { for (const e of l) e.target.classList.toggle("unseen", !e.isIntersecting); }, {rootMargin: "60px"}); $$("main>*").forEach(s => eye.observe(s)); }
 
 /* A soft piece follows the pointer from one thing to the next, and goes home to the one that counts. */
 function follow(box, sel, home = () => null) {
@@ -51,9 +55,10 @@ function errandNow() {
   change(errand.mark, up && !given ? s[innerWidth < 560 ? 3 : 2] : "Sidekick"); errand.brand.classList.toggle("busy", up && !given && !ready); $("#carrysays").textContent = up && !given && ready ? s[1] : "";
   const offer = up && !given && ready; if (offer === errand.show.hidden) { errand.show.hidden = !offer; if (offer) Move.from(errand.show, {opacity: 0, scale: ".5"}, .42, .62, 120); $("#bar").classList.toggle("offers", offer); }
 }
+const above = () => !calm && errand.track.getBoundingClientRect().top < 56;
 function errandGo() {
   if (errand.on && !errand.given && errand.step < 2) return;
-  Object.assign(errand, {on: true, given: false, step: 0}); const began = performance.now(), time = 21000, me = errand.n = (errand.n || 0) + 1; errandNow();
+  Object.assign(errand, {on: true, given: false, step: 0, up: above()}); const began = performance.now(), time = 21000, me = errand.n = (errand.n || 0) + 1; errandNow();
   if (calm) { errand.step = 2; errand.bar.style.transform = "none"; errandNow(); return; }
   requestAnimationFrame(function f(t) {
     if (me !== errand.n) return; const m = errand.step === 2 ? 1 : clamp((t - began) / time, 0, 1), p = m + .035 * Math.sin(m * 24) * (1 - m); errand.bar.style.transform = `scaleX(${clamp(.03 + .97 * p, 0, 1).toFixed(4)})`;
@@ -69,15 +74,16 @@ function spark(up) {
   if (up) setTimeout(() => $(".logo", errand.brand).animate([{scale: "1"}, {scale: "1.28"}, {scale: "1"}], {duration: 420, easing: "cubic-bezier(.3,0,.2,1)"}), 400);
 }
 addEventListener("scroll", () => {
-  if (!errand.on || errand.given || calm) return; const up = errand.track.getBoundingClientRect().top < 56; if (up === errand.up) return;
+  if (!errand.on || errand.given || calm) return; const up = above(); if (up === errand.up) return;
   errand.up = up; spark(up); setTimeout(errandNow, up ? 400 : 0);
 }, {passive: true});
+changes(() => { if (!errand.on || errand.given) return; errand.up = above(); if (calm) { errand.n++; errand.step = 2; errand.bar.style.transform = "none"; } errandNow(); });
 errand.show.onclick = () => { const r = $("#ask").getBoundingClientRect(); scrollTo({top: scrollY + r.top - (innerHeight - r.height) / 2, behavior: calm ? "auto" : "smooth"}); };
 
 /* ---- the evening ---- They ask for an app, watch a film, and two hours later it is there. It can be dragged through, asked back, and what comes out of it can be used. */
 const tv = $("#tv"), range = $("#tvtime"), wave = $("#tvwave"), tvpill = $("#tvpill"), tvask = $("#tvask"), board = $$("#tvsteps li");
 const EVENING = 137, BEGINS = [0, .12, .34, .68, .96];
-let who = "Claude", playing = 0, was = -1, bell = true, answered = false;
+let who = "Claude", playing = 0, was = -1, bell = true, answered = false, rolls = false, rest = null;       // rest: where the evening stood when it went out of sight
 const LINES = () => [[0, "“Build me an app for my reminders.”", "hear"], [.035, `On it. ${who} is building it. Enjoy the film.`, "done"], [.13, ""], [.34, `${who} asks: should a reminder make a sound?`, "ask"], [.43, bell ? "“Yes, a soft one.”" : "“No, keep it quiet.”", "hear"], [.48, ""], [.96, "Your reminders app is ready. Have a go.", "done"]];
 const wire = $$("#wire path");
 function wires() {
@@ -109,18 +115,21 @@ function evening(t) {
   tv.classList.toggle("ready", t >= .975); $("#phone").inert = t < .975; $("#tvwho").textContent = t >= .96 ? `${who} has finished` : ask ? `${who} is waiting for you` : `${who} is on it`;
 }
 function evenings(from = 0) {
-  const me = ++playing, time = 17000; let at = from, last = performance.now(), waits = 0;
+  const me = ++playing, time = 17000; let at = from, last = performance.now(), waits = 0; rolls = true; rest = null;
   requestAnimationFrame(function f(t) {
     if (me !== playing) return; const dt = Math.min(t - last, 60); last = t;
     if (at >= .36 && at < .43 && !answered) { waits += dt; if (waits > 3200) reply(true, me); else return requestAnimationFrame(f); }       // the question stands until it is answered, or for three seconds
-    at = clamp(at + dt / time, 0, 1); evening(at); if (at < 1) requestAnimationFrame(f);
+    at = clamp(at + dt / time, 0, 1); evening(at); if (at < 1) requestAnimationFrame(f); else rolls = false;
   });
 }
 function reply(yes, me) { bell = yes; answered = true; list(); if (!me) { if (calm) evening(.44); else evenings(.43); } }
 $("[data-yes]", tvask).onclick = () => reply(true); $("[data-no]", tvask).onclick = () => reply(false);
-range.addEventListener("input", () => { playing++; const t = range.value / 1000; evening(t); });
+const hold = () => { playing++; rolls = false; rest = null; };
+changes(() => { if (calm) hold(); });
+range.addEventListener("input", () => { hold(); const t = range.value / 1000; evening(t); });
 $("#tvagain").onclick = e => { answered = false; if (!calm) e.currentTarget.animate([{rotate: "0deg"}, {rotate: "-360deg"}], Move.curve(.6, .8)); calm ? evening(0) : evenings(0); };
 near(tv, () => { if (!calm) evenings(0); }, .5);
+new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (rest !== null) evenings(rest); } else if (rolls) { hold(); rest = was; } }).observe(tv);
 choice($("#who"), b => { who = b.firstChild.textContent.trim(); pc.who(who); evening(Math.max(was, 0)); });
 /* The app that was built. It works. */
 const TODO = [["Water the plants", "8:00", true], ["Call Mum", "18:00"], ["Put the bins out", "20:00"], ["Book the dentist", "9:30"], ["Pack for Leeds", "19:00"]], MORE = [["Buy a card for Sam", "17:00"], ["Ring the plumber", "10:15"], ["Return the library books", "16:30"]];
@@ -136,39 +145,41 @@ evening(0);
 
 /* ---- things to say ---- Three rows that drift, can be pushed, and each says what happens. */
 const says = $("#says"), lines = $$("#says > li"), does = $("#saydoes"), ghosts = document.createElement("ul");
-let pointed = null, wallx = 0, way = 1, hover = false, drifting = false, before = 0, grab = null, speed = 0;
+let pointed = null, wallx = 0, way = 1, hover = false, insight = false, drifting = false, before = 0, grab = null, speed = 0;
 ghosts.className = "says ghosts"; ghosts.setAttribute("aria-hidden", "true"); says.after(ghosts);
 lines.forEach(li => li.insertAdjacentHTML("beforeend", `<span class="vh">: ${li.dataset.does}</span>`));
 function lay(kind) {
   const show = lines.filter(li => !kind || li.dataset.k === kind), n = Math.min(3, show.length);
   says.replaceChildren(); says.classList.add("drift");
   const rows = Array.from({length: n}, () => { const r = document.createElement("li"), u = document.createElement("ul"); r.className = "r"; r.setAttribute("role", "presentation"); r.append(u); says.append(r); return u; });
-  show.forEach((li, i) => rows[i % n].append(li)); wallx = says.scrollLeft = 0; way = 1; speed = 0;
+  show.forEach((li, i) => rows[i % n].append(li)); wallx = says.scrollLeft = 0; way = 1; speed = 0; drifts();
 }
 function point(li) { if (li === pointed) return; pointed?.classList.remove("on"); pointed = li; li.classList.add("on"); change(does, li.dataset.does); }
 says.addEventListener("pointerover", e => { const li = e.target.closest("li[data-does]"); if (li && !grab?.on) point(li); });
 says.addEventListener("click", e => { const li = e.target.closest("li[data-does]"); if (li) point(li); });
-says.addEventListener("pointerenter", e => { hover = e.pointerType === "mouse"; }); says.addEventListener("pointerleave", () => { hover = false; });
+says.addEventListener("pointerenter", e => { hover = e.pointerType === "mouse"; }); says.addEventListener("pointerleave", () => { if (hover) { hover = false; drifts(); } });
 says.addEventListener("scroll", () => { if (Math.abs(says.scrollLeft - wallx) > 2) wallx = says.scrollLeft; }, {passive: true});
 says.addEventListener("touchstart", () => { drifting = false; }, {passive: true});
-says.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && !e.button) { grab = {x: e.clientX, at: wallx, on: false, t: e.timeStamp}; speed = 0; } });
+says.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && !e.button) { grab = {id: e.pointerId, x: e.clientX, at: wallx, on: false, t: e.timeStamp}; speed = 0; } });
 addEventListener("pointermove", e => {
-  if (!grab) return; const by = grab.x - e.clientX; if (!grab.on && Math.abs(by) < 5) return; if (!grab.on) { grab.on = true; says.classList.add("grabbed"); }
+  if (grab?.id !== e.pointerId) return; const by = grab.x - e.clientX; if (!grab.on && Math.abs(by) < 5) return; if (!grab.on) { grab.on = true; says.classList.add("grabbed"); }
   const next = clamp(grab.at + by, 0, says.scrollWidth - says.clientWidth), dt = Math.max(e.timeStamp - grab.t, 1); speed = speed * .6 + (next - wallx) / dt * .4; grab.t = e.timeStamp; wallx = says.scrollLeft = next;
 }, {passive: true});
-addEventListener("pointerup", e => { if (grab?.on) { says.classList.remove("grabbed"); if (e.timeStamp - grab.t > 90) speed = 0; if (speed) way = Math.sign(speed); } grab = null; });
+for (const n of ["pointerup", "pointercancel"]) addEventListener(n, e => { if (grab?.id !== e.pointerId) return; if (grab.on) { says.classList.remove("grabbed"); if (e.timeStamp - grab.t > 90) speed = 0; if (speed) way = Math.sign(speed); } grab = null; drifts(); });
 choice($("#kinds"), (b, same) => { if (!same) flip(() => $$("li[data-does]", says), () => lay(b.dataset.k), {quick: .55, damp: .84, step: 14, leave: ghosts}); });
+/* It only runs while it is seen and there is something to move. */
+function drifts() { const go = insight && !calm && !grab?.on && (!hover || !!speed) && says.scrollWidth - says.clientWidth > 4; if (go && !drifting) { drifting = true; before = performance.now(); requestAnimationFrame(drift); } else if (!go) drifting = false; }
 function drift(t) {
-  if (!drifting) return;
+  if (!drifting) return; if (calm || grab?.on || hover && !speed) { drifting = false; return; }
   const dt = Math.min(50, t - before), most = says.scrollWidth - says.clientWidth; before = t;
-  if (!grab && !calm && most > 4) {
+  if (most > 4) {
     if (Math.abs(speed) > .02) speed *= Math.exp(-dt / 480); else speed = 0;                      // a push runs out
     const step = speed ? speed * dt : hover ? 0 : way * dt * .03;
     if (step) { wallx += step; if (wallx >= most) { wallx = most; way = -1; speed *= -.35; } else if (wallx <= 0) { wallx = 0; way = 1; speed *= -.35; } says.scrollLeft = wallx; }
   }
   requestAnimationFrame(drift);
 }
-new IntersectionObserver(([e]) => { const on = e.isIntersecting; if (on && !drifting) { drifting = true; before = performance.now(); requestAnimationFrame(drift); } else if (!on) drifting = false; }).observe(says);
+new IntersectionObserver(([e]) => { insight = e.isIntersecting; drifts(); }).observe(says); new ResizeObserver(drifts).observe(says); changes(drifts);
 lay("");
 
 /* ---- what it points at ---- A lens over a picture, and Sidekick says what lies under it. Places are in the measures of the picture (1400 x 700). */
@@ -187,15 +198,15 @@ function under(x, y) {
   const s = stage.getBoundingClientRect(), p = poster.getBoundingClientRect(); if (x < p.right - s.left && x > p.left - s.left - 8 && y < p.bottom - s.top && y > p.top - s.top) return TITLE;
   const c = cover(), px = (x - c.x) / c.k, py = (y - c.y) / c.k; return THINGS.find(t => t[3] && Math.abs(px - t[1]) < t[3] && Math.abs(py - t[2]) < t[4]) || THINGS[py > 470 ? 5 : 6];
 }
-async function look(x, y, wait0 = 150) {
-  glide.x.to(x); glide.y.to(y); const t = under(x, y); if (t[0] === thing) return; thing = t[0]; const me = ++asking;
+async function look(x, y, wait0 = 150, t = under(x, y)) {
+  glide.x.to(x); glide.y.to(y); if (t[0] === thing) return; thing = t[0]; const me = ++asking;
   await wait(calm ? 0 : wait0); if (me !== asking) return; tell(seen, seenwords, `“${t[5]}”`, "hear");
-  await wait(calm ? 0 : 620); if (me !== asking) return; tell(seen, seenwords, t[6], "done"); $("#seensays").textContent = `${t[5]} ${t[6]}`;
+  await wait(calm ? 0 : 620); if (me !== asking) return; tell(seen, seenwords, t[6], "done"); if (toured) $("#seensays").textContent = `${t[5]} ${t[6]}`;
 }
 const spot = t => { const c = cover(); if (t === TITLE) { const s = stage.getBoundingClientRect(), p = poster.getBoundingClientRect(); return [p.left - s.left + p.width * .62, p.top - s.top + p.height * .42]; } return [clamp(c.x + t[1] * c.k, 60, c.w - 60), c.y + t[2] * c.k]; };
 {
   const ALL = [TITLE, ...THINGS.slice(0, 5)], place = () => { $$("#spots button").forEach((b, i) => { const [x, y] = spot(ALL[i]); b.style.left = x + "px"; b.style.top = y + "px"; }); };
-  for (const t of ALL) { const b = make(`<button type="button"></button>`); b.setAttribute("aria-label", t[5]); b.onfocus = b.onclick = () => { toured = true; thing = ""; look(...spot(t), 0); }; $("#spots").append(b); }
+  for (const t of ALL) { const b = make(`<button type="button"></button>`); b.setAttribute("aria-label", t[5]); b.onfocus = b.onclick = () => { toured = true; thing = ""; look(...spot(t), 0, t); }; $("#spots").append(b); }
   const at = e => { const s = stage.getBoundingClientRect(); return [e.clientX - s.left, e.clientY - s.top]; };
   stage.addEventListener("pointermove", e => { toured = true; look(...at(e)); }); stage.addEventListener("pointerdown", e => { toured = true; look(...at(e), 0); });
   new ResizeObserver(() => { place(); if (!toured) { const [x, y] = spot(TITLE); glide.x.set(x); glide.y.set(y); } }).observe(stage);
@@ -203,7 +214,7 @@ const spot = t => { const c = cover(); if (t === TITLE) { const s = stage.getBou
   /* Until somebody takes the lens it goes for a walk by itself. */
   new IntersectionObserver(async ([e]) => {
     const me = ++touring; if (!e.isIntersecting || toured) return; const walk = [TITLE, THINGS[0], THINGS[2], THINGS[1], THINGS[3]];
-    for (let i = 0; me === touring && !toured; i++) { look(...spot(walk[i % walk.length]), i ? 420 : 100); await wait(3600); if (calm) return; }
+    for (let i = 0; me === touring && !toured; i++) { const t = walk[i % walk.length]; look(...spot(t), i ? 420 : 100, t); await wait(3600); if (calm) return; }
   }, {threshold: .55}).observe(stage);
 }
 
@@ -225,14 +236,14 @@ hang();
 const styles = choice(lookers, b => { over.dataset.look = b.textContent.toLowerCase(); });
 {
   let d = null;
-  wear.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); wear.setPointerCapture(e.pointerId); d = {x: e.clientX - held2.x.at, y: e.clientY - held2.y.at, px: e.clientX, py: e.clientY, t: e.timeStamp, vx: 0, vy: 0, far: 0}; });
-  wear.addEventListener("pointermove", e => { if (!d) return; const dt = Math.max(e.timeStamp - d.t, 1) / 1000; d.vx = d.vx * .5 + (e.clientX - d.px) / dt * .5; d.vy = d.vy * .5 + (e.clientY - d.py) / dt * .5; d.far += Math.abs(e.clientX - d.px) + Math.abs(e.clientY - d.py); Object.assign(d, {px: e.clientX, py: e.clientY, t: e.timeStamp}); held2.x.set(e.clientX - d.x); held2.y.set(e.clientY - d.y); });
+  wear.addEventListener("pointerdown", e => { if (e.button || d) return; e.preventDefault(); wear.setPointerCapture(e.pointerId); d = {id: e.pointerId, x: e.clientX - held2.x.at, y: e.clientY - held2.y.at, px: e.clientX, py: e.clientY, t: e.timeStamp, vx: 0, vy: 0, far: 0}; });
+  wear.addEventListener("pointermove", e => { if (d?.id !== e.pointerId) return; const dt = Math.max(e.timeStamp - d.t, 1) / 1000; d.vx = d.vx * .5 + (e.clientX - d.px) / dt * .5; d.vy = d.vy * .5 + (e.clientY - d.py) / dt * .5; d.far += Math.abs(e.clientX - d.px) + Math.abs(e.clientY - d.py); Object.assign(d, {px: e.clientX, py: e.clientY, t: e.timeStamp}); held2.x.set(e.clientX - d.x); held2.y.set(e.clientY - d.y); });
   const end = e => {
-    if (!d) return; const c = d; d = null; if (c.far < 6) return; if (e.timeStamp - c.t > 80) c.vx = c.vy = 0;
+    if (d?.id !== e.pointerId) return; const c = d; d = null; if (c.far < 6) return; if (e.timeStamp - c.t > 80) c.vx = c.vy = 0;
     const o = over.getBoundingClientRect(), r = wear.getBoundingClientRect(), x = r.left + r.width / 2 + c.vx * .12 - o.left, y = r.top + r.height / 2 + c.vy * .12 - o.top, ax = x < o.width * .32 ? 0 : x > o.width * .68 ? 1 : .5, ay = y < o.height * .5 ? 0 : 1;
     anchor(ax, ay, c.vx, c.vy); tell(wear, wearwords, "I’ll stay here.");
   };
-  wear.addEventListener("pointerup", end); wear.addEventListener("pointercancel", end);
+  for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) wear.addEventListener(n, end);
 }
 $$("#wishes button").forEach(b => { b.onclick = async () => {
   const me = wear.n = (wear.n || 0) + 1; tell(wear, wearwords, b.textContent, "hear"); await wait(calm ? 200 : 900); if (me !== wear.n) return;
@@ -265,16 +276,16 @@ function arrange(still) {
 }
 const toggle = t => { const m = mine(t.i); if (m < 0) { const l = on[0].length <= on[1].length ? on[0] : on[1]; if (l.length < 4) l.push(t.i); } else on[m].splice(on[m].indexOf(t.i), 1); arrange(); };
 for (const t of things) {
-  t.el.addEventListener("pointerdown", e => { if (e.button || dawn) return; t.el.setPointerCapture(e.pointerId); hand = {t, on: false, x: e.clientX, y: e.clientY}; });
+  t.el.addEventListener("pointerdown", e => { if (e.button || dawn || hand) return; t.el.setPointerCapture(e.pointerId); hand = {t, id: e.pointerId, on: false, x: e.clientX, y: e.clientY}; });
   t.el.addEventListener("pointermove", e => {
-    if (hand?.t !== t) return; if (!hand.on) { if (Math.hypot(e.clientX - hand.x, e.clientY - hand.y) < 5) return; hand.on = true; t.el.classList.add("held"); hand.tilt = new Spring(0, a => { t.el.style.rotate = a.toFixed(2) + "deg"; }, .3, .6); t.s.w.feel(.3, .8).to(112); t.s.h.feel(.3, .8).to(84); }
+    if (hand?.t !== t || hand.id !== e.pointerId) return; if (!hand.on) { if (Math.hypot(e.clientX - hand.x, e.clientY - hand.y) < 5) return; hand.on = true; t.el.classList.add("held"); hand.tilt = new Spring(0, a => { t.el.style.rotate = a.toFixed(2) + "deg"; }, .3, .6); t.s.w.feel(.3, .8).to(112); t.s.h.feel(.3, .8).to(84); }
     const o = start.getBoundingClientRect(), x = e.clientX - o.left, y = e.clientY - o.top; t.s.x.feel(.13, .95).to(x - 56); t.s.y.feel(.13, .95).to(y - 42); hand.tilt.to(clamp((e.movementX || 0) * .55, -9, 9)); clearTimeout(hand.still); hand.still = setTimeout(() => hand?.tilt?.to(0), 80);
     const m = mons.findIndex(q => { const r = box(q); return x > r.x - 14 && x < r.x + r.w + 14 && y > r.y - 14 && y < r.y + r.h + 14; }), l = on.map(q => q.filter(i => i !== t.i));
     if (m >= 0 && l[m].length < 4) { const p = parts(box(mons[m]), l[m].length + 1); let best = 0, d = 1e9; p.forEach((r, k) => { const far = Math.hypot(r.x + r.w / 2 - x, r.y + r.h / 2 - y); if (far < d) { d = far; best = k; } }); l[m].splice(best, 0, t.i); }
     mons.forEach((q, k) => q.classList.toggle("near", k === m)); if (String(l) !== String(on) || l[0].length !== on[0].length) { on[0] = l[0]; on[1] = l[1]; arrange(); }
   });
-  const end = () => { if (hand?.t !== t) return; const c = hand; hand = null; clearTimeout(c.still); mons.forEach(q => q.classList.remove("near")); if (c.on) { c.tilt.to(0); setTimeout(() => t.el.classList.remove("held"), 260); arrange(); t.quiet = performance.now(); } };
-  t.el.addEventListener("pointerup", end); t.el.addEventListener("pointercancel", end);
+  const end = e => { if (hand?.t !== t || hand.id !== e.pointerId) return; const c = hand; hand = null; clearTimeout(c.still); mons.forEach(q => q.classList.remove("near")); if (c.on) { c.tilt.to(0); setTimeout(() => t.el.classList.remove("held"), 260); arrange(); t.quiet = performance.now(); } };
+  for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) t.el.addEventListener(n, end);
   t.el.addEventListener("click", () => { if (performance.now() - (t.quiet || 0) > 250 && !dawn) toggle(t); });
 }
 startgo.onclick = async () => {
@@ -290,6 +301,7 @@ new ResizeObserver(() => arrange(true)).observe(start);
 
 /* ---- the settings window, live ---- */
 if (typeof makePanel === "function") panel = makePanel($("#panel"), {name: "Sidekick", renamed: n => { field.value = n === "Sidekick" ? "" : n; rename("panel"); }, movement: Math.max(0, ["", "on", "off"].indexOf(Motion.get() || "")), moves: n => { Motion.set(["", "on", "off"][n]); settle(); }});       // its switch for animations is the one of this page
+changes(() => panel?.movement(Math.max(0, ["", "on", "off"].indexOf(Motion.get() || ""))));
 
 /* ---- the tutorial ---- A bar for each level; every sentence that is said lifts it, and when it is full the next one opens. */
 const LEVELS = [["First words", ["“Open Notepad.”", "“Write a shopping list: milk, eggs and coffee.”", "“What’s this?”", "“Set a timer for one minute.”"]],
@@ -298,7 +310,7 @@ const LEVELS = [["First words", ["“Open Notepad.”", "“Write a shopping lis
   ["Errands", ["“What’s in the news today?”", "“Find a train from Leeds to London tomorrow, in the background.”", "“Find an umbrella under £15 and put it in my basket.”"]],
   ["Your team", ["“Get me T3 Code.”", "Sign in to the AI you use: Claude, ChatGPT or Gemini. No paid plan needed.", "“Make me a page that counts down to my birthday.”", "“How’s it going?”"]]];
 const tubes = $$("#game .bars button"), done = LEVELS.map(() => new Set()), steps = $("#levelsteps");
-const fill = tubes.map(b => new Spring(0, v => { $("i", b).style.transform = `translateY(${(clamp(1.012 - v, 0, 1.012) * 100).toFixed(2)}%)`; }, .62, .52, .001));
+const fill = tubes.map(b => new Spring(0, v => { $("i", b).style.transform = `translateY(${(clamp(1 - v, 0, 1) * 101.2).toFixed(2)}%)`; }, .62, .52, .001));
 let shown = -1, leading = 0;
 function level(k, names) {
   if (k < 0) return; const n = named() || "Buddy", text = t => t.replaceAll("NAME", n); if (names) { $$("button>span:first-child", steps).forEach((s, i) => { s.textContent = text(LEVELS[k][1][i]); }); return; }
@@ -359,6 +371,7 @@ function hear(yes) {
 deaf.addEventListener("pointermove", e => { const r = $(".ears", deaf).getBoundingClientRect(); lean5 = clamp((e.clientX - r.left - r.width * .3) / (r.width * .4), 0, 1); });
 deaf.addEventListener("pointerenter", () => hear(true)); ["pointerleave", "pointerup", "pointercancel"].forEach(n => deaf.addEventListener(n, e => { if (n === "pointerleave" || e.pointerType !== "mouse") hear(false); }));
 addEventListener("keydown", e => { if (e.code === "ControlRight") hear(true); }); addEventListener("keyup", e => { if (e.code === "ControlRight") hear(false); });
+addEventListener("blur", () => hear(false)); document.addEventListener("visibilitychange", () => { if (document.hidden) hear(false); }); changes(() => hear(false));
 near(deaf, () => { lean5 = .5; setTimeout(() => hear(true), 500); setTimeout(() => { if (!deaf.matches(":hover")) hear(false); }, 2300); }, .25);
 if (!calm) { roll($("#exesize"), "0.0 MB"); near($("#exesize"), () => roll($("#exesize"), "4.3 MB", 1), 1); }
 
@@ -379,9 +392,9 @@ if (!calm) { roll($("#exesize"), "0.0 MB"); near($("#exesize"), () => roll($("#e
     for (let i = 1; i < N; i++) move += Math.abs(y[i]) + Math.abs(v[i]) * .02; draw(); if (move > .6 || d) requestAnimationFrame(step); else { y.fill(0); v.fill(0); draw(); busy = false; }
   }
   const wake2 = () => { if (!busy && !calm && seenIt) { busy = true; last = performance.now(); requestAnimationFrame(step); } };
-  us.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); us.setPointerCapture(e.pointerId); us.classList.add("held"); d = {x: e.clientX - at.x.at, y: e.clientY - at.y.at}; wake2(); });
-  us.addEventListener("pointermove", e => { if (!d) return; at.x.set(clamp(e.clientX - d.x, x0 + 44 - w / 2, x1 - 44 - w / 2)); at.y.set(clamp(e.clientY - d.y, -84 - 30, 40)); });
-  const end = () => { if (!d) return; d = null; us.classList.remove("held"); at.x.to(0); at.y.to(0); const hint = $("small", route); change(hint, "No way through. That’s the idea."); }; us.addEventListener("pointerup", end); us.addEventListener("pointercancel", end);
+  us.addEventListener("pointerdown", e => { if (e.button || d) return; e.preventDefault(); us.setPointerCapture(e.pointerId); us.classList.add("held"); d = {id: e.pointerId, x: e.clientX - at.x.at, y: e.clientY - at.y.at}; wake2(); });
+  us.addEventListener("pointermove", e => { if (d?.id !== e.pointerId) return; at.x.set(clamp(e.clientX - d.x, x0 + 44 - w / 2, x1 - 44 - w / 2)); at.y.set(clamp(e.clientY - d.y, -84 - 30, 40)); });
+  const end = e => { if (d?.id !== e.pointerId) return; d = null; us.classList.remove("held"); at.x.to(0); at.y.to(0); const hint = $("small", route); change(hint, "No way through. That’s the idea."); }; for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) us.addEventListener(n, end);
   route.addEventListener("pointermove", e => { if (d || e.pointerType !== "mouse") return; const r = route.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; if (Math.abs(py - LINE) < 14 && px > x0 && px < x1) { const i = clamp(Math.round((px - x0) / (x1 - x0) * N), 1, N - 1); v[i] += clamp(e.movementY || 0, -12, 12) * 120; wake2(); } });
   new ResizeObserver(size).observe(route); size(); new IntersectionObserver(([e]) => { seenIt = e.isIntersecting; light.style.animationPlayState = seenIt ? "running" : "paused"; }).observe(route);
 }
@@ -432,9 +445,9 @@ follow($("#day"), "li");
   const go = () => { rested = 0; if (!going) { going = true; then = performance.now(); requestAnimationFrame(run); } };
   piano.addEventListener("pointermove", e => { mx = e.clientX / innerWidth; go(); }); piano.addEventListener("pointerleave", () => { mx = -1; go(); });
   const drop = () => { m.on = true; mouse.style.visibility = "visible"; Object.assign(m, {x: P[2].l + P[2].w * .62, y: Math.max(-60, floor - H * .2), a: .6, vx: 60, vy: 0, w: 2.4}); if (calm) { for (let k = 0; k < 2400; k++) physics(.004); m.vx = m.vy = m.w = 0; show(); } else go(); };
-  mouse.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); mouse.setPointerCapture(e.pointerId); const r = room.getBoundingClientRect(); d = {t: e.timeStamp, ox: e.clientX - r.left - m.x, oy: e.clientY - r.top - m.y}; m.vx = m.vy = m.w = 0; go(); });
-  mouse.addEventListener("pointermove", e => { if (!d) return; const r = room.getBoundingClientRect(), x = e.clientX - r.left - d.ox, y = e.clientY - r.top - d.oy, dt = Math.max(e.timeStamp - d.t, 4) / 1000; m.vx = m.vx * .6 + (x - m.x) / dt * .4; m.vy = m.vy * .6 + (y - m.y) / dt * .4; d.t = e.timeStamp; m.x = clamp(x, 30, W - 30); m.y = y; });
-  const let5 = () => { if (!d) return; d = null; m.vx = clamp(m.vx, -1700, 1700); m.vy = clamp(m.vy, -1700, 1700); m.w = clamp(m.vx / 160, -9, 9); go(); }; mouse.addEventListener("pointerup", let5); mouse.addEventListener("pointercancel", let5);
+  mouse.addEventListener("pointerdown", e => { if (e.button || d) return; e.preventDefault(); mouse.setPointerCapture(e.pointerId); const r = room.getBoundingClientRect(); d = {id: e.pointerId, t: e.timeStamp, ox: e.clientX - r.left - m.x, oy: e.clientY - r.top - m.y}; m.vx = m.vy = m.w = 0; go(); });
+  mouse.addEventListener("pointermove", e => { if (d?.id !== e.pointerId) return; const r = room.getBoundingClientRect(), x = e.clientX - r.left - d.ox, y = e.clientY - r.top - d.oy, dt = Math.max(e.timeStamp - d.t, 4) / 1000; m.vx = m.vx * .6 + (x - m.x) / dt * .4; m.vy = m.vy * .6 + (y - m.y) / dt * .4; d.t = e.timeStamp; m.x = clamp(x, 30, W - 30); m.y = y; });
+  const let5 = e => { if (d?.id !== e.pointerId) return; d = null; m.vx = clamp(m.vx, -1700, 1700); m.vy = clamp(m.vy, -1700, 1700); m.w = clamp(m.vx / 160, -9, 9); go(); }; for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) mouse.addEventListener(n, let5);
   new ResizeObserver(() => { measure2(); if (m.on) go(); else show(); }).observe(room); measure2(); show(); near(piano, drop, .6);
 }
 }
